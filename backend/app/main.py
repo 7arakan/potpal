@@ -1,3 +1,4 @@
+import html
 import io
 import json
 import os
@@ -531,6 +532,95 @@ def serve_media(
     except ClientError:
         raise HTTPException(status_code=404, detail="Photo missing in S3")
     return StreamingResponse(obj["Body"].iter_chunks(chunk_size=65536), media_type=obj.get("ContentType", "image/jpeg"))
+
+
+@app.get("/api/widget/{username}.svg")
+def plant_widget_svg(username: str, db: Session = Depends(get_db)):
+    uname = username.lower().strip()
+    user = db.scalar(select(User).where(User.username == uname))
+    plant = None
+    if user:
+        plant = db.scalar(
+            select(Plant).where(Plant.owner_id == user.id, Plant.status == "alive").order_by(Plant.created_at.desc())
+        )
+        if not plant:
+            plant = db.scalar(
+                select(Plant).where(Plant.owner_id == user.id, Plant.status == "dead").order_by(Plant.died_at.desc())
+            )
+
+    if not plant:
+        svg = """<svg xmlns="http://www.w3.org/2000/svg" width="500" height="146" viewBox="0 0 500 146">
+  <rect x="3" y="3" width="490" height="136" rx="14" fill="#fffdf4" stroke="#29332b" stroke-width="3"/>
+  <text x="26" y="78" font-family="monospace" font-size="16" font-weight="bold" fill="#29332b">POTPAL · No plant found yet</text>
+</svg>"""
+        return Response(content=svg, media_type="image/svg+xml", headers={"Cache-Control": "no-cache, max-age=60"})
+
+    d = compute_and_sync_plant(plant, db)
+    name = html.escape(d["name"][:22])
+    hp = d["hp"]
+    streak = d["streak"]
+    dead = d["status"] == "dead"
+    overdue = d["overdue"]
+
+    if dead:
+        status_txt = f"IN GRAVEYARD · {d['days_alive']}D"
+        bar_color = "#8e948a"
+        pill_bg, pill_fg = "#f8dbd4", "#8a2e19"
+        fl_o, fl_i = "#8e948a", "#c3c7bf"
+        sprite = """
+        <rect x="44" y="42" width="44" height="54" rx="6" fill="#c7c4b8" stroke="#29332b" stroke-width="3"/>
+        <text x="66" y="73" text-anchor="middle" font-family="monospace" font-size="13" font-weight="bold" fill="#29332b">RIP</text>"""
+    else:
+        if overdue:
+            status_txt = "WATER NOW!"
+            bar_color = "#eab34a" if hp > 25 else "#df7258"
+            pill_bg, pill_fg = "#f8dbd4", "#8a2e19"
+            fl_o, fl_i = "#8e948a", "#c3c7bf"
+            face = '<rect x="59" y="84" width="4" height="4" fill="#29332b"/><rect x="73" y="84" width="4" height="4" fill="#29332b"/><rect x="64" y="92" width="8" height="3" fill="#29332b"/>'
+            drop = ""
+        else:
+            sec = d["seconds_to_due"]
+            days, hrs = sec // 86400, (sec % 86400) // 3600
+            status_txt = f"DUE IN {days}D {hrs}H" if days > 0 else f"DUE IN {hrs}H"
+            bar_color = "#5ba470"
+            pill_bg, pill_fg = "#d9eedc", "#244d31"
+            fl_o, fl_i = "#ff6b2b", "#ffd24c"
+            face = '<rect x="59" y="84" width="4" height="4" fill="#29332b"/><rect x="73" y="84" width="4" height="4" fill="#29332b"/><rect x="63" y="90" width="10" height="3" fill="#29332b"/>'
+            drop = '<rect x="92" y="34" width="6" height="8" rx="2" fill="#5da9e9"><animate attributeName="y" values="30;44;30" dur="1.8s" repeatCount="indefinite"/></rect>'
+
+        sprite = f"""
+        <g>
+          <animateTransform attributeName="transform" type="translate" values="0 0; 0 -2; 0 0" dur="2.2s" repeatCount="indefinite"/>
+          <rect x="64" y="42" width="8" height="28" fill="#3a6e47"/>
+          <rect x="44" y="36" width="20" height="10" fill="#5ba470"/>
+          <rect x="38" y="42" width="12" height="10" fill="#5ba470"/>
+          <rect x="72" y="30" width="20" height="10" fill="#5ba470"/>
+          <rect x="86" y="36" width="10" height="10" fill="#5ba470"/>
+          {drop}
+          <rect x="46" y="70" width="44" height="8" fill="#c95d44" stroke="#29332b" stroke-width="2.5"/>
+          <rect x="50" y="78" width="36" height="24" fill="#df7258" stroke="#29332b" stroke-width="2.5"/>
+          {face}
+        </g>"""
+
+    bar_w = max(0, min(286, round(336 * hp / 100)))
+    svg = f"""<svg xmlns="http://www.w3.org/2000/svg" width="500" height="146" viewBox="0 0 500 146">
+  <rect x="6" y="6" width="490" height="136" rx="14" fill="#29332b"/>
+  <rect x="2" y="2" width="490" height="136" rx="14" fill="#fffdf4" stroke="#29332b" stroke-width="3"/>
+  <rect x="18" y="16" width="100" height="108" rx="10" fill="#e5ebd5" stroke="#29332b" stroke-width="2.5"/>
+  {sprite}
+  <text x="136" y="38" font-family="monospace" font-size="22" font-weight="bold" fill="#29332b">{name}</text>
+  <rect x="404" y="18" width="72" height="26" rx="6" fill="#29332b"/>
+  <rect x="415" y="23" width="4" height="4" fill="{fl_o}"/><rect x="413" y="27" width="8" height="9" fill="{fl_o}"/>
+  <rect x="415" y="29" width="4" height="6" fill="{fl_i}"/>
+  <text x="432" y="36" font-family="monospace" font-size="14" font-weight="bold" fill="#fffdf4">{streak}</text>
+  <rect x="136" y="50" width="136" height="22" rx="5" fill="{pill_bg}" stroke="#29332b" stroke-width="2"/>
+  <text x="145" y="65" font-family="monospace" font-size="11" font-weight="bold" fill="{pill_fg}">{status_txt}</text>
+  <text x="476" y="65" text-anchor="end" font-family="monospace" font-size="13" font-weight="bold" fill="#29332b">HP {hp}%</text>
+  <rect x="136" y="84" width="340" height="18" rx="5" fill="#e7e1cf" stroke="#29332b" stroke-width="2.5"/>
+  <rect x="138" y="86" width="{bar_w}" height="14" rx="3" fill="{bar_color}"/>
+  <text x="136" y="122" font-family="monospace" font-size="10" fill="#5e695c">POTPAL · LIVE FROM HOME PC · BEST TIME: {html.escape(d['best_time_label'][:18]).upper()}</text>
+</svg>"""
+    return Response(content=svg, media_type="image/svg+xml", headers={"Cache-Control": "no-cache, max-age=60"})
 
 
 @app.get("/")
