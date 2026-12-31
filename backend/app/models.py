@@ -54,8 +54,11 @@ class WateringLog(Base):
     plant_id: Mapped[int] = mapped_column(ForeignKey("plants.id"), index=True)
     video_filename: Mapped[str] = mapped_column(String(120))
     content_type: Mapped[str] = mapped_column(String(80), default="video/webm")
-    verification_status: Mapped[str] = mapped_column(String(20), default="approved")
-    note: Mapped[str] = mapped_column(Text, default="Saved (AI check arrives in Stage 2)")
+    verification_status: Mapped[str] = mapped_column(String(20), default="processing")
+    note: Mapped[str] = mapped_column(Text, default="Queued for ffmpeg processing")
+    frames_json: Mapped[str] = mapped_column(Text, default="[]")
+    raw_size_bytes: Mapped[int] = mapped_column(Integer, default=0)
+    processed_size_bytes: Mapped[int] = mapped_column(Integer, default=0)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
     plant: Mapped["Plant"] = relationship(back_populates="logs")

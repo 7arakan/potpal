@@ -1,4 +1,5 @@
 import io
+import json
 import os
 import time
 import uuid
@@ -6,10 +7,12 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import qrcode
+import redis
+from botocore.exceptions import ClientError
 from fastapi import FastAPI, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from .auth import (
@@ -23,11 +26,11 @@ from .auth import (
 )
 from .models import Base, Plant, User, WateringLog, utcnow
 from .plant_id import identify_plant
+from .storage import ensure_bucket, get_object, upload_bytes
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://plant:plant_dev_password@db:5432/plant")
-UPLOAD_DIR = Path(os.getenv("UPLOAD_DIR", "/data/uploads"))
-PHOTOS_DIR = UPLOAD_DIR / "photos"
-VIDEOS_DIR = UPLOAD_DIR / "videos"
+REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
+QUEUE_NAME = "plant:video_jobs"
 PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
 DEV_MODE = os.getenv("DEV_MODE", "false").lower() == "true"
 STATIC_INDEX = Path(__file__).parent / "static" / "index.html"
@@ -49,6 +52,7 @@ ALLOWED_VIDEO_TYPES = {
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
+redis_client = redis.Redis.from_url(REDIS_URL, decode_responses=True)
 
 
 def get_db():
@@ -61,22 +65,33 @@ def get_db():
 
 get_current_user = make_current_user_dep(get_db)
 
-app = FastAPI(title="Plant API", version="0.1.0")
+app = FastAPI(title="Plant API", version="0.2.0")
+
+
+def apply_schema_updates():
+    stmts = [
+        "ALTER TABLE watering_logs ADD COLUMN IF NOT EXISTS frames_json TEXT DEFAULT '[]'",
+        "ALTER TABLE watering_logs ADD COLUMN IF NOT EXISTS raw_size_bytes INTEGER DEFAULT 0",
+        "ALTER TABLE watering_logs ADD COLUMN IF NOT EXISTS processed_size_bytes INTEGER DEFAULT 0",
+    ]
+    with engine.begin() as conn:
+        for s in stmts:
+            conn.execute(text(s))
 
 
 @app.on_event("startup")
 def startup():
-    PHOTOS_DIR.mkdir(parents=True, exist_ok=True)
-    VIDEOS_DIR.mkdir(parents=True, exist_ok=True)
     for attempt in range(15):
         try:
             Base.metadata.create_all(bind=engine)
-            return
+            apply_schema_updates()
+            break
         except Exception as exc:
             if attempt == 14:
                 raise
             print(f"Waiting for database ({attempt + 1}/15): {exc}")
             time.sleep(2)
+    ensure_bucket()
 
 
 def ensure_utc(dt: datetime | None) -> datetime | None:
@@ -85,6 +100,16 @@ def ensure_utc(dt: datetime | None) -> datetime | None:
     if dt.tzinfo is None:
         return dt.replace(tzinfo=timezone.utc)
     return dt.astimezone(timezone.utc)
+
+
+def parse_frames(raw: str | None) -> list[str]:
+    if not raw:
+        return []
+    try:
+        items = json.loads(raw)
+        return [f"/api/media/frames/{name}" for name in items if isinstance(name, str)]
+    except Exception:
+        return []
 
 
 def compute_and_sync_plant(plant: Plant, db: Session) -> dict:
@@ -132,7 +157,10 @@ def compute_and_sync_plant(plant: Plant, db: Session) -> dict:
         "logs": [
             {
                 "id": log.id,
-                "video_url": f"/api/media/videos/{log.video_filename}",
+                "video_url": None,
+                "frame_urls": parse_frames(log.frames_json),
+                "raw_size_bytes": log.raw_size_bytes or 0,
+                "processed_size_bytes": log.processed_size_bytes or 0,
                 "verification_status": log.verification_status,
                 "note": log.note,
                 "created_at": ensure_utc(log.created_at).isoformat(),
@@ -177,7 +205,7 @@ class DevDamagePayload(BaseModel):
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "dev_mode": DEV_MODE}
+    return {"status": "ok", "dev_mode": DEV_MODE, "storage": "s3"}
 
 
 @app.post("/api/auth/register")
@@ -272,7 +300,7 @@ async def create_plant(
     chosen_days = max(1, min(30, int(chosen_days)))
 
     filename = f"{uuid.uuid4().hex}{ext}"
-    (PHOTOS_DIR / filename).write_bytes(raw)
+    upload_bytes(f"photos/{filename}", raw, content_type)
 
     plant = Plant(
         owner_id=user.id,
@@ -359,24 +387,23 @@ async def water_plant(
         raise HTTPException(status_code=400, detail="Video must be non-empty and under 50 MB")
 
     filename = f"{uuid.uuid4().hex}{ext}"
-    (VIDEOS_DIR / filename).write_bytes(data)
+    upload_bytes(f"raw/{filename}", data, raw_ct)
 
     log = WateringLog(
         plant_id=plant.id,
         video_filename=filename,
         content_type=raw_ct,
-        verification_status="approved",
-        note="Accepted (local AI frame check arrives in Stage 2)",
+        verification_status="checking",
+        note="Queued for local AI watering check...",
+        raw_size_bytes=len(data),
     )
     db.add(log)
 
-    plant.last_watered_at = utcnow()
-    plant.vacation_started_at = None
-    plant.total_paused_seconds = 0.0
-    plant.streak += 1
     db.commit()
+    db.refresh(log)
     db.refresh(plant)
 
+    redis_client.lpush(QUEUE_NAME, json.dumps({"log_id": log.id}))
     return {"plant": compute_and_sync_plant(plant, db)}
 
 
@@ -422,30 +449,49 @@ def get_qr(
 def serve_media(
     kind: str,
     filename: str,
+    request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     safe_name = Path(filename).name
-    if safe_name != filename or kind not in ("photos", "videos"):
+    if safe_name != filename or kind not in ("photos", "videos", "frames"):
         raise HTTPException(status_code=400, detail="Invalid path")
 
     if kind == "photos":
         plant = db.scalar(select(Plant).where(Plant.photo_filename == safe_name))
         if not plant or plant.owner_id != user.id:
             raise HTTPException(status_code=404, detail="Not found")
-        file_path = PHOTOS_DIR / safe_name
-    else:
+    elif kind == "videos":
         log = db.scalar(select(WateringLog).where(WateringLog.video_filename == safe_name))
         if not log:
             raise HTTPException(status_code=404, detail="Not found")
         plant = db.get(Plant, log.plant_id)
         if not plant or plant.owner_id != user.id:
             raise HTTPException(status_code=404, detail="Not found")
-        file_path = VIDEOS_DIR / safe_name
+    else:
+        log = db.scalar(select(WateringLog).where(WateringLog.frames_json.like(f"%{safe_name}%")))
+        if not log:
+            raise HTTPException(status_code=404, detail="Not found")
+        plant = db.get(Plant, log.plant_id)
+        if not plant or plant.owner_id != user.id:
+            raise HTTPException(status_code=404, detail="Not found")
 
-    if not file_path.exists():
-        raise HTTPException(status_code=404, detail="File missing on disk")
-    return FileResponse(file_path)
+    key = f"{kind}/{safe_name}"
+    range_header = request.headers.get("range") if kind == "videos" else None
+    try:
+        obj = get_object(key, range_header=range_header)
+    except ClientError:
+        raise HTTPException(status_code=404, detail="File not found in S3")
+
+    body = obj["Body"]
+    content_type = obj.get("ContentType", "application/octet-stream")
+    headers = {"Accept-Ranges": "bytes"}
+    if "ContentLength" in obj:
+        headers["Content-Length"] = str(obj["ContentLength"])
+    if range_header and "ContentRange" in obj:
+        headers["Content-Range"] = obj["ContentRange"]
+        return StreamingResponse(body.iter_chunks(chunk_size=65536), status_code=206, media_type=content_type, headers=headers)
+    return StreamingResponse(body.iter_chunks(chunk_size=65536), media_type=content_type, headers=headers)
 
 
 @app.get("/")

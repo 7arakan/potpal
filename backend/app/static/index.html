@@ -261,16 +261,47 @@
 
       if (p.logs && p.logs.length > 0) {
         $('logs-card').classList.remove('hidden');
-        $('logs-list').innerHTML = p.logs.map((l) => `
-          <div class="border border-[#ece5d7] rounded-2xl p-3 space-y-2">
-            <div class="flex justify-between items-center text-xs text-[#6e7366]">
-              <span>${new Date(l.created_at).toLocaleString()}</span>
-              <span class="bg-[#e3efe6] text-[#2e573b] px-2 py-0.5 rounded-full font-medium">${l.verification_status}</span>
+        const fmtKB = (b) => b > 0 ? `${Math.round(b / 1024)} KB` : '';
+        $('logs-list').innerHTML = p.logs.map((l) => {
+          const badgeCls = (l.verification_status === 'checking' || l.verification_status === 'processing')
+            ? 'bg-[#fbf1d9] text-[#8a6116] animate-pulse'
+            : (l.verification_status === 'failed' || l.verification_status === 'rejected')
+              ? 'bg-[#f4dfd9] text-[#9b442d]'
+              : 'bg-[#e3efe6] text-[#2e573b]';
+          const sizeInfo = (l.raw_size_bytes && l.processed_size_bytes && l.raw_size_bytes !== l.processed_size_bytes)
+            ? ` · ${fmtKB(l.raw_size_bytes)} -> ${fmtKB(l.processed_size_bytes)}`
+            : (l.raw_size_bytes ? ` · ${fmtKB(l.raw_size_bytes)}` : '');
+          const framesHtml = (l.frame_urls && l.frame_urls.length)
+            ? `<div class="grid grid-cols-3 gap-1.5">${l.frame_urls.map((u, i) => `<img src="${u}" alt="frame ${i+1}" class="w-full aspect-[4/3] object-cover rounded-lg border border-[#e7e0d2]" />`).join('')}</div>`
+            : '';
+          const isPending = l.verification_status === 'checking' || l.verification_status === 'processing';
+          const videoHtml = l.video_url
+            ? `<video src="${l.video_url}" controls playsinline class="w-full rounded-xl bg-black max-h-56"></video>`
+            : isPending
+              ? `<div class="w-full py-6 rounded-xl bg-[#f3efe7] text-center text-xs text-[#6e7366] animate-pulse">Checking frames with local AI (video will be deleted right after)...</div>`
+              : '';
+          return `
+            <div class="border border-[#ece5d7] rounded-2xl p-3 space-y-2">
+              <div class="flex justify-between items-center text-xs text-[#6e7366]">
+                <span>${new Date(l.created_at).toLocaleString()}${sizeInfo}</span>
+                <span class="${badgeCls} px-2 py-0.5 rounded-full font-medium">${l.verification_status}</span>
+              </div>
+              ${videoHtml}
+              ${framesHtml}
+              <p class="text-[11px] text-[#8a8d80]">${l.note}</p>
             </div>
-            <video src="${l.video_url}" controls playsinline class="w-full rounded-xl bg-black max-h-56"></video>
-            <p class="text-[11px] text-[#8a8d80]">${l.note}</p>
-          </div>
-        `).join('');
+          `;
+        }).join('');
+        clearTimeout(state.pollId);
+        if (p.logs.some((l) => (l.verification_status === 'checking' || l.verification_status === 'processing'))) {
+          state.pollId = setTimeout(async () => {
+            try {
+              const d = await api('/api/plants/active');
+              state.plant = d.plant;
+              renderPlant();
+            } catch {}
+          }, 2500);
+        }
       } else {
         $('logs-card').classList.add('hidden');
       }
@@ -517,7 +548,7 @@
         state.plant = data.plant;
         closeCamera();
         renderPlant();
-        toast(`${data.plant.name} is watered and back at 100% HP!`);
+        toast(`Video sent! Local AI is checking if you really watered ${data.plant.name}...`);
       } catch (err) {
         $('cam-error').textContent = err.message;
         $('cam-error').classList.remove('hidden');

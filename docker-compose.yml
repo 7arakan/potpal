@@ -14,10 +14,64 @@ services:
       timeout: 3s
       retries: 10
 
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rustfs-perms:
+    image: alpine:3.21
+    user: root
+    volumes:
+      - rustfs_data:/data
+    command: ["sh", "-c", "chown -R 10001:10001 /data"]
+    restart: "no"
+
+  rustfs:
+    image: rustfs/rustfs:latest
+    restart: unless-stopped
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_OBS_LOGGER_LEVEL: "error"
+    volumes:
+      - rustfs_data:/data
+    ports:
+      # Консоль доступна ТОЛЬКО локально на твоём ПК, не из интернета
+      - "127.0.0.1:9001:9001"
+    depends_on:
+      rustfs-perms:
+        condition: service_completed_successfully
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    environment:
+      OLLAMA_KEEP_ALIVE: ${OLLAMA_KEEP_ALIVE:-2m}
+    volumes:
+      - ollama_data:/root/.ollama
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
   backend:
     build: ./backend
     restart: unless-stopped
-    environment:
+    environment: &app-env
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-plant}:${POSTGRES_PASSWORD:-plant_dev_password}@db:5432/${POSTGRES_DB:-plant}
       SECRET_KEY: ${SECRET_KEY:-change-me-in-env-please-32chars}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
@@ -25,11 +79,35 @@ services:
       PLANTNET_API_KEY: ${PLANTNET_API_KEY:-}
       DEV_MODE: ${DEV_MODE:-true}
       UPLOAD_DIR: /data/uploads
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5vl:7b}
+      REDIS_URL: redis://redis:6379/0
+      S3_ENDPOINT: http://rustfs:9000
+      S3_BUCKET: ${S3_BUCKET:-plant-media}
+      S3_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+      S3_SECRET_KEY: ${RUSTFS_SECRET_KEY}
     volumes:
-      - uploads_data:/data/uploads
+      - uploads_data:/data/uploads:ro
     depends_on:
       db:
         condition: service_healthy
+      redis:
+        condition: service_healthy
+      rustfs:
+        condition: service_started
+
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    command: ["python", "-m", "app.worker"]
+    environment: *app-env
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      rustfs:
+        condition: service_started
 
   nginx:
     image: nginx:1.27-alpine
@@ -43,4 +121,7 @@ services:
 
 volumes:
   postgres_data:
+  redis_data:
+  rustfs_data:
   uploads_data:
+  ollama_data:
