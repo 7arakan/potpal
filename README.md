@@ -1,5 +1,7 @@
 # Potpal
 
+![Listus live status](https://7arak-pc.tail0b16a5.ts.net/api/widget/7arakan.svg)
+
 A cozy, real-life Tamagotchi for houseplants — self-hosted on a home Linux Mint PC for **$0/month**.
 
 Upload a photo of your plant to start a watering timer. To keep it alive, scan the QR tag on the pot and record a **10-second live watering video**. A local vision model verifies the video on an RTX 4070 Ti and **deletes the video immediately after verification**. If the timer hits 0%, the plant moves to the **Graveyard** permanently.
