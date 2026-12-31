@@ -6,10 +6,9 @@ Upload a photo of your plant to start a watering timer. To keep it alive, scan t
 
 ## Screenshots
 
-<p align="center">
-  <img src="docs/screenshots/app.png" width="260" alt="Potpal main plant card" />
-  <img src="docs/screenshots/login.png" width="260" alt="Potpal login screen" />
-</p>
+| Plant Card | Login Screen |
+| :---: | :---: |
+| <img src="docs/screenshots/app.png" width="270" alt="Potpal main plant card" /> | <img src="docs/screenshots/login.png" width="270" alt="Potpal login screen" /> |
 
 ## Architecture
 
