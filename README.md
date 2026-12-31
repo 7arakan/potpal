@@ -2,7 +2,9 @@
 
 A cozy, real-life Tamagotchi for houseplants — self-hosted on a home Linux Mint PC for **$0/month**.
 
-Upload a photo of your plant to start a watering timer. To keep it alive, scan the QR tag on the pot and record a **10-second live watering video**. A local vision model verifies the video on an RTX 4070 Ti and **deletes the video immediately after verification**. If the timer hits 0%, the plant moves to the **Graveyard** permanently.
+Upload a photo of your plant and local AI identifies the species, picks the best watering interval and time of day, and generates 3 tailored care tips. Health stays at **100%** until the scheduled watering time; if overdue, the streak flame turns gray and HP drains over **48 hours** before the plant moves to the **Graveyard** permanently (no pause mode).
+
+To water it, scan the printable **QR pot tag** and record a **10-second live watering video**. A local vision model verifies the video on an RTX 4070 Ti and **deletes the video immediately after verification**. Update your plant's photo anytime to refresh AI care tips from its latest state.
 
 ## Screenshots
 
@@ -39,6 +41,7 @@ CI/CD:
 ## Key Engineering Decisions
 
 - **Delete videos immediately after AI verification:** Storing raw phone clips wastes disk and tunnel bandwidth. The worker extracts 3 lightweight frames with `ffmpeg`, runs verification, records only the verdict + short reason, and deletes the temporary upload.
+- **100% local Vision AI (zero external API keys):** `qwen2.5vl:7b` on RTX 4070 Ti handles both watering video verification and plant species / watering schedule / care tips analysis directly from photos.
 - **RustFS instead of MinIO:** Uses an actively maintained open-source S3-compatible store (Apache 2.0) running as non-root UID `10001`.
 - **Async queue before GPU inference:** Redis decouples uploads from local AI checks, so concurrent users never block or crash the web server.
 - **VRAM-friendly home hosting:** `OLLAMA_KEEP_ALIVE=2m` unloads the model when idle so the GPU stays free for normal desktop use. Observed on RTX 4070 Ti: **75.2s cold start** vs **1.9s warm inference**.
@@ -47,7 +50,7 @@ CI/CD:
 
 ## Stack
 
-- **Backend & Worker:** Python 3.12, FastAPI, SQLAlchemy, `boto3`, `redis`, `ffmpeg`, `httpx`
+- **Backend & Worker:** Python 3.12, FastAPI, SQLAlchemy, `boto3`, `redis`, `ffmpeg`, `httpx`, `qrcode`
 - **Data & Storage:** PostgreSQL 17, Redis 7, RustFS (S3)
 - **Local AI:** Ollama (`qwen2.5vl:7b`) with NVIDIA Container Toolkit
 - **Edge & Security:** Nginx (dynamic Docker DNS resolver, rate limiting, security headers), Tailscale Funnel (HTTPS)
@@ -71,14 +74,15 @@ Local-only admin consoles:
 
 ## Roadmap
 
-- [x] MVP: photo upload, HP decay, vacation mode, QR pot tag, graveyard
+- [x] Hardcore Tamagotchi loop (AI species & watering schedule, 48h overdue HP decay, flame streak, printable QR pot tag, graveyard)
+- [x] Photo replacement with automatic 3-point AI care tips refresh
 - [x] Permanent HTTPS via Tailscale Funnel
 - [x] RustFS S3 storage + Redis queue + `ffmpeg` worker
 - [x] Local RTX 4070 Ti vision check + immediate video deletion
-- [x] Prometheus + Grafana + Node Exporter + dashboard as code
-- [x] GitHub Actions CI/CD (cloud check + self-hosted deploy)
+- [x] Prometheus + Grafana + Node Exporter + dashboard as code (`Plant Ops`)
+- [x] GitHub Actions CI/CD (cloud CI checks + self-hosted CD deploy)
 - [x] Production hardening (Nginx dynamic DNS, rate limiting, internal `/metrics`, `DEV_MODE=false`)
-- [ ] Weekly progress photos in S3 + AI care tips comparing growth over time
-- [ ] Pl@ntNet API auto-species identification
-- [ ] Trivy image scanning in CI + automated Postgres backups
-- [ ] GPU temperature / VRAM metrics in Grafana
+- [ ] Trivy container scanning in CI + automated Postgres backups with restore drill
+- [ ] GPU temperature / VRAM metrics in Grafana (`nvidia_gpu_exporter`)
+- [ ] Browser Web Push alerts when watering is overdue
+- [ ] Kubernetes (`k3s`) + Helm chart migration
