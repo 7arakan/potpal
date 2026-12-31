@@ -1,4 +1,4 @@
-# Plant
+# Potpal
 
 A cozy, real-life Tamagotchi for houseplants — self-hosted on a home Linux Mint PC for **$0/month**.
 
