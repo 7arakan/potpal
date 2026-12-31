@@ -140,7 +140,11 @@
           </div>
           <div>
             <label class="text-xs font-bold">Photo (JPG / PNG / WebP, max 10 MB)</label>
-            <input id="plant-photo" type="file" accept="image/jpeg,image/png,image/webp" required class="w-full mt-1 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-2 file:border-[#141414] file:bg-[#EFECE4] file:font-bold" />
+            <div class="mt-1 flex items-center gap-2.5">
+              <button id="pick-photo-btn" type="button" class="neo-btn bg-[#EFECE4] hover:bg-[#e4dfd3] px-3 py-2 text-xs font-bold shrink-0">Choose photo</button>
+              <span id="plant-photo-label" class="text-xs text-[#4A4843] truncate">No photo selected</span>
+            </div>
+            <input id="plant-photo" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
           </div>
           <div>
             <label class="text-xs font-bold">Custom days between watering (optional)</label>
@@ -475,8 +479,15 @@
     $('nav-home').onclick = () => switchTab('home');
     $('nav-graveyard').onclick = () => switchTab('graveyard');
 
+    $('pick-photo-btn').onclick = () => $('plant-photo').click();
+    $('plant-photo').onchange = (e) => {
+      const f = e.target.files[0];
+      $('plant-photo-label').textContent = f ? f.name : 'No photo selected';
+    };
+
     $('create-form').onsubmit = async (e) => {
       e.preventDefault();
+      if (!$('plant-photo').files[0]) { toast('Please choose a plant photo first', 'err'); return; }
       const btn = $('create-btn'); btn.disabled = true; btn.textContent = 'Analyzing photo...';
       try {
         const fd = new FormData();
@@ -485,7 +496,7 @@
         fd.append('tz_offset_min', String(new Date().getTimezoneOffset()));
         if ($('plant-interval').value) fd.append('interval_days', $('plant-interval').value);
         const data = await api('/api/plants', { method:'POST', body:fd });
-        state.plant = data.plant; renderPlant(); $('create-form').reset();
+        state.plant = data.plant; renderPlant(); $('create-form').reset(); $('plant-photo-label').textContent = 'No photo selected';
         toast(`${data.plant.name} adopted!`);
       } catch (err) { toast(err.message, 'err'); }
       finally { btn.disabled = false; btn.textContent = 'Analyze & adopt'; }
