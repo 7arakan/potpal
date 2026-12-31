@@ -3,210 +3,248 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Plant — Keep it alive</title>
+  <title>Potpal — Pocket pet for real plants</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    body { background: #f6f2e9; color: #2f332c; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; }
-    .card { background: #fffdf8; border: 1px solid #e7e0d2; box-shadow: 0 8px 30px rgba(47, 51, 44, 0.05); }
-    .btn-sage { background: #4c7559; color: #fff; }
-    .btn-sage:hover { background: #3f634a; }
-    .btn-soft { background: #efeae0; color: #3d4239; }
-    .btn-soft:hover { background: #e5decf; }
-    .btn-clay { background: #c56a52; color: #fff; }
-    .btn-clay:hover { background: #b15b44; }
+    :root { --ink:#29332b; --paper:#fffdf4; --bg:#eef0df; --dot:#d6dac2; --sage:#5ba470; --sage-d:#468658; --sand:#ebe5d2; --clay:#df7258; }
+    body { background:var(--bg); background-image:radial-gradient(var(--dot) 1.5px,transparent 1.5px); background-size:16px 16px; color:var(--ink); font-family:"DM Sans",system-ui,sans-serif; }
+    .font-pixel { font-family:"Silkscreen",ui-monospace,monospace; }
+    .shell { background:var(--paper); border:3px solid var(--ink); box-shadow:5px 5px 0 var(--ink); }
+    .retro-btn { border:3px solid var(--ink); box-shadow:3px 3px 0 var(--ink); transition:transform .08s,box-shadow .08s; }
+    .retro-btn:hover:not(:disabled) { transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink); }
+    .retro-btn:active:not(:disabled) { transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink); }
+    .retro-btn:disabled { opacity:.6; cursor:not-allowed; }
+    .btn-sage { background:var(--sage); color:#fff; }
+    .btn-sage:hover:not(:disabled) { background:var(--sage-d); }
+    .btn-sand { background:var(--sand); color:var(--ink); }
+    .btn-clay { background:var(--clay); color:#fff; }
+    .retro-input { border:2.5px solid var(--ink); background:#fff; box-shadow:inset 2px 2px 0 rgba(41,51,43,.08); }
+    .retro-input:focus { outline:none; background:#fcfff5; box-shadow:3px 3px 0 var(--sage); }
+    .hp-seg { border:2px solid var(--ink); height:20px; }
+    @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2px)} }
+    .mascot { animation:bob 2.4s steps(2,end) infinite; }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.55} }
+    .pulse-soft { animation:blink 1.4s ease-in-out infinite; }
+    @media print {
+      body * { visibility:hidden !important; }
+      #qr-print-area, #qr-print-area * { visibility:visible !important; }
+      #qr-print-area { position:fixed; inset:24px auto auto 24px; width:240px; background:#fff !important; }
+    }
   </style>
 </head>
 <body class="min-h-screen">
-  <div class="max-w-xl mx-auto px-4 py-6">
-    <header class="flex items-center justify-between mb-6">
-      <div class="flex items-center gap-2.5">
-        <span class="text-2xl">🪴</span>
+  <div class="max-w-lg mx-auto px-4 py-6">
+    <header class="flex items-center justify-between mb-5">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 rounded-xl border-[3px] border-[#29332b] bg-[#d9eedc] flex items-center justify-center shadow-[3px_3px_0_#29332b]">
+          <svg class="mascot w-8 h-8" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="7" y="4" width="2" height="5" fill="#3a6e47"/><rect x="4" y="3" width="3" height="2" fill="#5ba470"/>
+            <rect x="3" y="4" width="2" height="2" fill="#5ba470"/><rect x="9" y="2" width="3" height="2" fill="#5ba470"/>
+            <rect x="11" y="3" width="2" height="2" fill="#5ba470"/><rect x="4" y="9" width="8" height="2" fill="#c95d44"/>
+            <rect x="5" y="10" width="6" height="4" fill="#df7258"/><rect x="6" y="11" width="1" height="1" fill="#29332b"/>
+            <rect x="9" y="11" width="1" height="1" fill="#29332b"/><rect x="7" y="12" width="2" height="1" fill="#29332b"/>
+          </svg>
+        </div>
         <div>
-          <h1 class="text-xl font-bold tracking-tight leading-none">Plant</h1>
-          <p class="text-xs text-[#6e7366] mt-0.5">real-life tamagotchi</p>
+          <h1 class="font-pixel text-2xl font-bold leading-none">Potpal</h1>
+          <p class="font-pixel text-[10px] text-[#5e695c] uppercase mt-1">real-life pocket pet</p>
         </div>
       </div>
       <div id="user-bar" class="hidden items-center gap-2">
-        <span id="username-badge" class="text-xs bg-[#efeae0] px-2.5 py-1 rounded-full font-medium"></span>
-        <button id="logout-btn" class="text-xs text-[#6e7366] hover:text-[#2f332c] underline">Log out</button>
+        <span id="username-badge" class="font-pixel text-[10px] bg-[#fffdf4] border-2 border-[#29332b] px-2.5 py-1 rounded-lg"></span>
+        <button id="logout-btn" class="font-pixel text-[10px] underline hover:text-[#df7258]">Exit</button>
       </div>
     </header>
 
-    <div id="toast" class="hidden mb-4 px-4 py-3 rounded-xl text-sm font-medium"></div>
+    <div id="toast" class="hidden mb-4 px-4 py-3 rounded-xl border-[2.5px] border-[#29332b] text-xs font-medium shadow-[3px_3px_0_#29332b]"></div>
 
-    <section id="auth-view" class="hidden card rounded-3xl p-6">
-      <h2 class="text-lg font-semibold mb-1">Welcome to your windowsill</h2>
-      <p class="text-sm text-[#6e7366] mb-5">Upload your real plant. Record a 10-second live watering video to keep it alive.</p>
-
-      <div class="flex gap-2 mb-4 bg-[#efeae0] p-1 rounded-xl">
-        <button id="tab-login" class="flex-1 py-1.5 text-sm font-medium rounded-lg bg-[#fffdf8] shadow-sm">Log in</button>
-        <button id="tab-register" class="flex-1 py-1.5 text-sm font-medium rounded-lg text-[#6e7366]">Sign up</button>
+    <section id="auth-view" class="hidden shell rounded-2xl p-6 space-y-5">
+      <div class="space-y-2">
+        <span class="inline-block font-pixel text-[10px] bg-[#f2c14e] border-2 border-[#29332b] px-2.5 py-1 rounded-md">V0.3 · HOME-HOSTED</span>
+        <h2 class="font-pixel text-lg leading-snug">Keep your real plant alive</h2>
+        <p class="text-sm text-[#535e51]">Scan the pot QR tag and record a 10s live watering video. Local AI verifies it and deletes the clip immediately.</p>
+        <div class="flex flex-wrap gap-1.5 pt-1">
+          <span class="font-pixel text-[9px] bg-[#e3f1e5] border-2 border-[#29332b] px-2 py-0.5 rounded">10S LIVE PROOF</span>
+          <span class="font-pixel text-[9px] bg-[#f9eed4] border-2 border-[#29332b] px-2 py-0.5 rounded">LOCAL AI CHECK</span>
+          <span class="font-pixel text-[9px] bg-[#f4dfd9] border-2 border-[#29332b] px-2 py-0.5 rounded">VIDEO DELETED</span>
+        </div>
       </div>
-
+      <div class="flex gap-2">
+        <button id="tab-login" class="flex-1 retro-btn btn-sage font-pixel text-xs py-2 rounded-xl">Log in</button>
+        <button id="tab-register" class="flex-1 retro-btn btn-sand font-pixel text-xs py-2 rounded-xl">Sign up</button>
+      </div>
       <form id="auth-form" class="space-y-3">
         <div>
-          <label class="text-xs font-medium text-[#5c6255]">Username (letters, numbers, _ or -)</label>
-          <input id="auth-username" required minlength="3" maxlength="32"
-                 class="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-[#dfd7c7] bg-white focus:outline-none focus:ring-2 focus:ring-[#4c7559]/40" />
+          <label class="font-pixel text-[10px] text-[#4e594c]">Username</label>
+          <input id="auth-username" required minlength="3" maxlength="32" placeholder="a-z, 0-9, _ or -" class="w-full mt-1 px-3 py-2.5 rounded-xl retro-input text-sm" />
         </div>
         <div>
-          <label class="text-xs font-medium text-[#5c6255]">Password (min 6 chars)</label>
-          <input id="auth-password" type="password" required minlength="6"
-                 class="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-[#dfd7c7] bg-white focus:outline-none focus:ring-2 focus:ring-[#4c7559]/40" />
+          <label class="font-pixel text-[10px] text-[#4e594c]">Password (min 6 chars)</label>
+          <input id="auth-password" type="password" required minlength="6" class="w-full mt-1 px-3 py-2.5 rounded-xl retro-input text-sm" />
         </div>
-        <button id="auth-submit" type="submit" class="w-full btn-sage py-2.5 rounded-xl font-semibold transition">Log in</button>
+        <button id="auth-submit" type="submit" class="w-full retro-btn btn-sage font-pixel text-xs py-3 rounded-xl">Enter windowsill</button>
       </form>
     </section>
 
     <section id="app-view" class="hidden space-y-4">
-      <div class="flex gap-2 bg-[#efeae0] p-1 rounded-xl">
-        <button id="nav-home" class="flex-1 py-1.5 text-sm font-medium rounded-lg bg-[#fffdf8] shadow-sm">My Plant</button>
-        <button id="nav-graveyard" class="flex-1 py-1.5 text-sm font-medium rounded-lg text-[#6e7366]">Graveyard</button>
-      </div>
+      <nav class="grid grid-cols-2 gap-2">
+        <button id="nav-home" class="retro-btn btn-sage font-pixel text-xs py-2 rounded-xl">My Pet</button>
+        <button id="nav-graveyard" class="retro-btn btn-sand font-pixel text-xs py-2 rounded-xl">Graveyard</button>
+      </nav>
 
-      <div id="create-view" class="hidden card rounded-3xl p-6">
-        <h2 class="text-lg font-semibold mb-1">Adopt your plant</h2>
-        <p class="text-sm text-[#6e7366] mb-4">Take or upload a photo. We will suggest a watering timer (and you can adjust it anytime).</p>
+      <div id="create-view" class="hidden shell rounded-2xl p-6">
+        <h2 class="font-pixel text-base mb-1">Adopt a plant</h2>
+        <p class="text-xs text-[#5e695c] mb-4">1. Photo → 2. Print QR pot tag → 3. Water on time or it moves to the Graveyard.</p>
         <form id="create-form" class="space-y-4">
           <div>
-            <label class="text-xs font-medium text-[#5c6255]">Nickname</label>
-            <input id="plant-name" required maxlength="60" placeholder="e.g. Fernie, Mr. Cactus"
-                   class="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-[#dfd7c7] bg-white focus:outline-none focus:ring-2 focus:ring-[#4c7559]/40" />
+            <label class="font-pixel text-[10px] text-[#4e594c]">Nickname</label>
+            <input id="plant-name" required maxlength="60" placeholder="e.g. Listus, Fernie" class="w-full mt-1 px-3 py-2.5 rounded-xl retro-input text-sm" />
           </div>
           <div>
-            <label class="text-xs font-medium text-[#5c6255]">Photo (JPG / PNG / WebP, up to 10 MB)</label>
-            <input id="plant-photo" type="file" accept="image/jpeg,image/png,image/webp" required
-                   class="w-full mt-1 text-sm file:mr-3 file:py-2 file:px-3 file:rounded-xl file:border-0 file:bg-[#efeae0] file:font-medium" />
+            <label class="font-pixel text-[10px] text-[#4e594c]">Photo (JPG / PNG / WebP, max 10 MB)</label>
+            <input id="plant-photo" type="file" accept="image/jpeg,image/png,image/webp" required class="w-full mt-1 text-xs file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-2 file:border-[#29332b] file:bg-[#ebe5d2] file:font-pixel file:text-[10px]" />
           </div>
           <div>
-            <label class="text-xs font-medium text-[#5c6255]">Watering interval in days (optional override)</label>
-            <input id="plant-interval" type="number" min="1" max="30" placeholder="Auto-detect"
-                   class="w-full mt-1 px-3.5 py-2.5 rounded-xl border border-[#dfd7c7] bg-white focus:outline-none focus:ring-2 focus:ring-[#4c7559]/40" />
+            <label class="font-pixel text-[10px] text-[#4e594c]">Days between watering (1–30)</label>
+            <input id="plant-interval" type="number" min="1" max="30" placeholder="Default: 5" class="w-full mt-1 px-3 py-2.5 rounded-xl retro-input text-sm" />
           </div>
-          <button type="submit" id="create-btn" class="w-full btn-sage py-2.5 rounded-xl font-semibold transition">Plant it</button>
+          <button type="submit" id="create-btn" class="w-full retro-btn btn-sage font-pixel text-xs py-3 rounded-xl">Start game</button>
         </form>
       </div>
 
       <div id="plant-view" class="hidden space-y-4">
-        <div class="card rounded-3xl overflow-hidden">
-          <div class="relative aspect-[4/3] bg-[#ebe4d6]">
+        <div class="shell rounded-2xl p-4 space-y-4">
+          <div class="relative rounded-xl border-[3px] border-[#29332b] overflow-hidden bg-[#dfe3d0] aspect-[4/3]">
             <img id="plant-img" alt="Your plant" class="w-full h-full object-cover" />
-            <span id="vacation-pill" class="hidden absolute top-3 left-3 bg-[#fffdf8]/90 text-[#4c7559] text-xs font-semibold px-3 py-1 rounded-full shadow">
-              Vacation mode · paused
-            </span>
-            <span id="streak-pill" class="absolute top-3 right-3 bg-[#2f332c]/75 text-white text-xs font-semibold px-3 py-1 rounded-full"></span>
+            <div class="absolute top-2.5 left-2.5 flex flex-col gap-1.5 items-start">
+              <span id="mood-pill" class="font-pixel text-[10px] bg-[#fffdf4] border-2 border-[#29332b] px-2.5 py-0.5 rounded-md shadow-[2px_2px_0_#29332b]"></span>
+              <span id="vacation-pill" class="hidden font-pixel text-[10px] bg-[#f2c14e] border-2 border-[#29332b] px-2.5 py-0.5 rounded-md shadow-[2px_2px_0_#29332b]">zZz PAUSED</span>
+            </div>
+            <span id="streak-pill" class="absolute top-2.5 right-2.5 font-pixel text-[10px] bg-[#29332b] text-[#fffdf4] px-2.5 py-1 rounded-md"></span>
           </div>
 
-          <div class="p-5 space-y-4">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <h2 id="plant-title" class="text-2xl font-bold leading-tight"></h2>
-                <p id="plant-species" class="text-xs text-[#6e7366] mt-0.5"></p>
-              </div>
-              <button id="qr-btn" class="btn-soft px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0">QR pot tag</button>
+          <div class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h2 id="plant-title" class="font-pixel text-2xl leading-tight truncate"></h2>
+              <p id="plant-species" class="text-xs text-[#5e695c] mt-0.5"></p>
             </div>
+            <button id="qr-btn" class="retro-btn btn-sand font-pixel text-[10px] px-3 py-2 rounded-xl shrink-0">QR TAG</button>
+          </div>
 
-            <div>
-              <div class="flex justify-between text-xs font-semibold mb-1.5">
-                <span id="hp-label">Health</span>
-                <span id="time-left" class="text-[#6e7366] font-normal"></span>
-              </div>
-              <div class="w-full h-3.5 bg-[#ede7da] rounded-full overflow-hidden">
-                <div id="hp-bar" class="h-full rounded-full transition-all duration-500"></div>
-              </div>
+          <div class="bg-[#f4f0e1] border-2 border-[#29332b] rounded-xl p-3 space-y-2">
+            <div class="flex justify-between items-center gap-2">
+              <span id="hp-label" class="font-pixel text-xs font-bold">HP 100%</span>
+              <span id="time-left" class="font-pixel text-[10px] text-[#5e695c]"></span>
             </div>
+            <div id="hp-segments" class="grid grid-cols-10 gap-1"></div>
+          </div>
 
-            <button id="open-cam-btn" class="w-full btn-sage py-3 rounded-2xl font-semibold text-base transition">
-              Record 10s watering proof
-            </button>
+          <button id="open-cam-btn" class="w-full retro-btn btn-sage font-pixel text-xs py-3.5 rounded-xl">Water now · 10s video</button>
 
-            <div class="grid grid-cols-2 gap-2">
-              <button id="vacation-btn" class="btn-soft py-2 rounded-xl text-xs font-semibold"></button>
-              <button id="interval-btn" class="btn-soft py-2 rounded-xl text-xs font-semibold">Edit timer</button>
-            </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="vacation-btn" class="retro-btn btn-sand font-pixel text-[10px] py-2.5 rounded-xl"></button>
+            <button id="interval-btn" class="retro-btn btn-sand font-pixel text-[10px] py-2.5 rounded-xl">Edit timer</button>
+          </div>
 
-            <div id="dev-panel" class="hidden pt-3 border-t border-dashed border-[#dfd7c7]">
-              <p class="text-[11px] uppercase tracking-wider text-[#8a8d80] mb-2">Dev test controls</p>
-              <div class="flex gap-2">
-                <button data-hours="24" class="dev-dmg flex-1 bg-[#efeae0] hover:bg-[#e5decf] py-1.5 rounded-lg text-xs font-medium">-24h HP</button>
-                <button data-hours="72" class="dev-dmg flex-1 bg-[#efeae0] hover:bg-[#e5decf] py-1.5 rounded-lg text-xs font-medium">-72h HP</button>
-                <button data-hours="720" class="dev-dmg flex-1 bg-[#f4dfd9] hover:bg-[#ebd0c8] text-[#9b442d] py-1.5 rounded-lg text-xs font-medium">Kill plant</button>
-              </div>
+          <div id="dev-panel" class="hidden pt-3 border-t-2 border-dashed border-[#c7c2b0]">
+            <p class="font-pixel text-[9px] text-[#777c6e] mb-2">DEV TEST CONTROLS</p>
+            <div class="grid grid-cols-3 gap-2">
+              <button data-hours="24" class="dev-dmg retro-btn btn-sand font-pixel text-[9px] py-1.5 rounded-lg">-24h</button>
+              <button data-hours="72" class="dev-dmg retro-btn btn-sand font-pixel text-[9px] py-1.5 rounded-lg">-72h</button>
+              <button data-hours="720" class="dev-dmg retro-btn btn-clay font-pixel text-[9px] py-1.5 rounded-lg">Kill</button>
             </div>
           </div>
         </div>
 
-        <div id="logs-card" class="hidden card rounded-3xl p-5">
-          <h3 class="text-sm font-semibold mb-3">Recent watering proofs</h3>
-          <div id="logs-list" class="space-y-3"></div>
+        <div id="logs-card" class="hidden shell rounded-2xl p-4 space-y-3">
+          <h3 class="font-pixel text-xs">Watering log</h3>
+          <div id="logs-list" class="space-y-2.5"></div>
         </div>
       </div>
 
-      <div id="graveyard-view" class="hidden card rounded-3xl p-5">
-        <h2 class="text-lg font-semibold mb-1">Plant Graveyard</h2>
-        <p class="text-xs text-[#6e7366] mb-4">Fallen friends cannot be revived. Rest in soil.</p>
+      <div id="graveyard-view" class="hidden shell rounded-2xl p-5 space-y-4">
+        <div>
+          <h2 class="font-pixel text-base">Graveyard</h2>
+          <p class="text-xs text-[#5e695c] mt-1">Fallen pals cannot be revived. Rest in soil.</p>
+        </div>
         <div id="graveyard-list" class="space-y-3"></div>
       </div>
     </section>
+
+    <footer class="mt-6 text-center font-pixel text-[9px] text-[#6e7769]">POTPAL · SELF-HOSTED · VIDEOS AUTO-DELETED</footer>
   </div>
 
-  <div id="cam-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-    <div class="card rounded-3xl w-full max-w-md overflow-hidden">
-      <div class="p-4 flex items-center justify-between border-b border-[#e7e0d2]">
-        <h3 class="font-semibold text-sm">Live watering proof (max 10s)</h3>
-        <button id="close-cam-btn" class="text-xs text-[#6e7366] hover:text-black">Cancel</button>
+  <div id="cam-modal" class="hidden fixed inset-0 bg-[#1f2620]/85 z-50 flex items-center justify-center p-4">
+    <div class="shell rounded-2xl w-full max-w-md overflow-hidden">
+      <div class="p-3.5 flex items-center justify-between border-b-[3px] border-[#29332b] bg-[#ebe5d2]">
+        <h3 class="font-pixel text-xs">Live watering proof · 10s</h3>
+        <button id="close-cam-btn" class="font-pixel text-[10px] underline">Close</button>
       </div>
-      <div class="relative bg-black aspect-[3/4] max-h-[60vh] mx-auto">
+      <div class="relative bg-black aspect-[3/4] max-h-[60vh] mx-auto border-b-[3px] border-[#29332b]">
         <video id="cam-preview" autoplay playsinline muted class="w-full h-full object-cover"></video>
-        <div id="rec-badge" class="hidden absolute top-3 left-3 bg-red-600 text-white text-xs font-bold px-3 py-1 rounded-full">
-          REC <span id="rec-timer">10</span>s
-        </div>
+        <div id="rec-badge" class="hidden absolute top-3 left-3 bg-[#df7258] text-white font-pixel text-[10px] border-2 border-[#29332b] px-2.5 py-1 rounded-md">REC <span id="rec-timer">10</span>s</div>
       </div>
       <div class="p-4 space-y-2">
-        <p id="cam-error" class="hidden text-xs text-[#9b442d] bg-[#f4dfd9] px-3 py-2 rounded-xl"></p>
-        <button id="start-rec-btn" class="w-full btn-sage py-2.5 rounded-xl font-semibold">Start recording</button>
-        <button id="stop-rec-btn" class="hidden w-full btn-clay py-2.5 rounded-xl font-semibold">Stop &amp; upload</button>
+        <p id="cam-error" class="hidden text-xs text-[#8a2e19] bg-[#f8dbd4] border-2 border-[#29332b] px-3 py-2 rounded-xl"></p>
+        <button id="start-rec-btn" class="w-full retro-btn btn-sage font-pixel text-xs py-3 rounded-xl">Start recording</button>
+        <button id="stop-rec-btn" class="hidden w-full retro-btn btn-clay font-pixel text-xs py-3 rounded-xl">Stop &amp; check</button>
       </div>
     </div>
   </div>
 
-  <div id="qr-modal" class="hidden fixed inset-0 bg-black/60 z-50 flex items-center justify-center p-4">
-    <div class="card rounded-3xl w-full max-w-xs p-6 text-center space-y-3">
-      <h3 class="font-semibold">Print &amp; tape to the pot</h3>
-      <p class="text-xs text-[#6e7366]">Scanning opens the watering screen right away.</p>
-      <img id="qr-img" class="mx-auto w-48 h-48 rounded-xl border border-[#e7e0d2]" alt="Plant QR code" />
-      <p id="qr-hint" class="text-[11px] text-[#8a8d80]"></p>
-      <button id="close-qr-btn" class="w-full btn-soft py-2 rounded-xl text-sm font-semibold">Close</button>
+  <div id="qr-modal" class="hidden fixed inset-0 bg-[#1f2620]/75 z-50 flex items-center justify-center p-4">
+    <div class="shell rounded-2xl w-full max-w-xs p-5 text-center space-y-4">
+      <div id="qr-print-area" class="border-[3px] border-dashed border-[#29332b] rounded-xl p-4 bg-[#fffdf4] space-y-2">
+        <p class="font-pixel text-[10px] tracking-widest text-[#5ba470]">POTPAL TAG</p>
+        <p id="qr-plant-name" class="font-pixel text-base truncate"></p>
+        <img id="qr-img" class="mx-auto w-44 h-44 rounded-lg border-2 border-[#29332b] bg-white p-1" alt="Plant QR code" />
+        <p class="font-pixel text-[9px] text-[#29332b]">SCAN TO WATER ME</p>
+        <p id="qr-hint" class="text-[10px] text-[#6e7769] break-all"></p>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="print-qr-btn" class="retro-btn btn-sage font-pixel text-[10px] py-2.5 rounded-xl">Print tag</button>
+        <button id="close-qr-btn" class="retro-btn btn-sand font-pixel text-[10px] py-2.5 rounded-xl">Close</button>
+      </div>
     </div>
   </div>
 
   <script>
-    const state = { mode: 'login', plant: null, devMode: false, stream: null, recorder: null, chunks: [], timerId: null, mimeType: '' };
+    const state = { mode:'login', plant:null, devMode:false, stream:null, recorder:null, chunks:[], timerId:null, pollId:null, mimeType:'' };
     const $ = (id) => document.getElementById(id);
 
     function toast(msg, kind = 'ok') {
       const el = $('toast');
       el.textContent = msg;
-      el.className = 'mb-4 px-4 py-3 rounded-xl text-sm font-medium ' +
-        (kind === 'err' ? 'bg-[#f4dfd9] text-[#9b442d]' : 'bg-[#e3efe6] text-[#2e573b]');
+      el.className = 'mb-4 px-4 py-3 rounded-xl border-[2.5px] border-[#29332b] text-xs font-medium shadow-[3px_3px_0_#29332b] ' +
+        (kind === 'err' ? 'bg-[#f8dbd4] text-[#8a2e19]' : 'bg-[#d9eedc] text-[#244d31]');
       setTimeout(() => el.classList.add('hidden'), 4500);
     }
 
+    function cleanSpecies(raw) {
+      return (!raw || raw.includes('auto-ID off')) ? 'Houseplant' : raw;
+    }
+
     function formatTimeLeft(sec) {
-      if (sec <= 0) return 'Needs water now';
-      const d = Math.floor(sec / 86400);
-      const h = Math.floor((sec % 86400) / 3600);
-      const m = Math.floor((sec % 3600) / 60);
-      if (d > 0) return `${d}d ${h}h left`;
-      if (h > 0) return `${h}h ${m}m left`;
-      return `${m}m left`;
+      if (sec <= 0) return 'THIRSTY NOW!';
+      const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
+      return d > 0 ? `${d}d ${h}h left` : h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+    }
+
+    function renderHpSegments(hp) {
+      const filled = Math.ceil(hp / 10);
+      const color = hp > 60 ? '#5ba470' : hp > 25 ? '#eab34a' : '#df7258';
+      let out = '';
+      for (let i = 0; i < 10; i++) out += `<div class="hp-seg rounded-sm" style="background:${i < filled ? color : '#e7e1cf'}"></div>`;
+      $('hp-segments').innerHTML = out;
     }
 
     async function api(url, opts = {}) {
       const res = await fetch(url, opts);
-      let data = null;
       const ct = res.headers.get('content-type') || '';
-      if (ct.includes('application/json')) data = await res.json();
+      const data = ct.includes('application/json') ? await res.json() : null;
       if (!res.ok) throw new Error((data && data.detail) || `Error ${res.status}`);
       return data;
     }
@@ -219,87 +257,56 @@
     }
 
     function switchTab(tab) {
-      const isHome = tab === 'home';
-      $('nav-home').className = isHome ? 'flex-1 py-1.5 text-sm font-medium rounded-lg bg-[#fffdf8] shadow-sm' : 'flex-1 py-1.5 text-sm font-medium rounded-lg text-[#6e7366]';
-      $('nav-graveyard').className = !isHome ? 'flex-1 py-1.5 text-sm font-medium rounded-lg bg-[#fffdf8] shadow-sm' : 'flex-1 py-1.5 text-sm font-medium rounded-lg text-[#6e7366]';
-      if (isHome) {
-        $('graveyard-view').classList.add('hidden');
-        renderPlant();
-      } else {
-        $('create-view').classList.add('hidden');
-        $('plant-view').classList.add('hidden');
-        $('graveyard-view').classList.remove('hidden');
-        loadGraveyard();
-      }
+      const home = tab === 'home';
+      $('nav-home').className = `retro-btn font-pixel text-xs py-2 rounded-xl ${home ? 'btn-sage' : 'btn-sand'}`;
+      $('nav-graveyard').className = `retro-btn font-pixel text-xs py-2 rounded-xl ${!home ? 'btn-sage' : 'btn-sand'}`;
+      if (home) { $('graveyard-view').classList.add('hidden'); renderPlant(); }
+      else { $('create-view').classList.add('hidden'); $('plant-view').classList.add('hidden'); $('graveyard-view').classList.remove('hidden'); loadGraveyard(); }
     }
 
     function renderPlant() {
       const p = state.plant;
-      if (!p) {
-        $('create-view').classList.remove('hidden');
-        $('plant-view').classList.add('hidden');
-        return;
-      }
+      if (!p) { $('create-view').classList.remove('hidden'); $('plant-view').classList.add('hidden'); return; }
       $('create-view').classList.add('hidden');
       $('plant-view').classList.remove('hidden');
 
       $('plant-img').src = p.photo_url;
       $('plant-title').textContent = p.name;
-      $('plant-species').textContent = `${p.species} · every ${p.watering_interval_days}d`;
-      $('streak-pill').textContent = `Streak: ${p.streak}`;
+      $('plant-species').textContent = `${cleanSpecies(p.species)} · every ${p.watering_interval_days}d`;
+      $('streak-pill').textContent = `STREAK ${p.streak}`;
       $('vacation-pill').classList.toggle('hidden', !p.vacation_mode);
 
-      $('hp-label').textContent = `Health · ${p.hp}%`;
-      $('time-left').textContent = p.vacation_mode ? 'Paused (vacation)' : formatTimeLeft(p.seconds_left);
-      const bar = $('hp-bar');
-      bar.style.width = `${p.hp}%`;
-      bar.className = 'h-full rounded-full transition-all duration-500 ' +
-        (p.hp > 50 ? 'bg-[#5c8d6a]' : p.hp > 20 ? 'bg-[#d69a45]' : 'bg-[#c56a52]');
+      const mood = p.vacation_mode ? '^‿^ CHILLING' : p.hp > 60 ? '^‿^ THRIVING' : p.hp > 25 ? '•_• THIRSTY' : '×_× CRITICAL';
+      $('mood-pill').textContent = mood;
+      $('mood-pill').classList.toggle('pulse-soft', !p.vacation_mode && p.hp <= 25);
+
+      $('hp-label').textContent = `HP ${p.hp}%`;
+      $('time-left').textContent = p.vacation_mode ? 'PAUSED' : formatTimeLeft(p.seconds_left);
+      renderHpSegments(p.hp);
 
       $('vacation-btn').textContent = p.vacation_mode ? 'Resume timer' : 'Vacation mode';
       $('dev-panel').classList.toggle('hidden', !state.devMode);
 
-      if (p.logs && p.logs.length > 0) {
+      if (p.logs && p.logs.length) {
         $('logs-card').classList.remove('hidden');
-        const fmtKB = (b) => b > 0 ? `${Math.round(b / 1024)} KB` : '';
         $('logs-list').innerHTML = p.logs.map((l) => {
-          const badgeCls = (l.verification_status === 'checking' || l.verification_status === 'processing')
-            ? 'bg-[#fbf1d9] text-[#8a6116] animate-pulse'
-            : (l.verification_status === 'failed' || l.verification_status === 'rejected')
-              ? 'bg-[#f4dfd9] text-[#9b442d]'
-              : 'bg-[#e3efe6] text-[#2e573b]';
-          const sizeInfo = (l.raw_size_bytes && l.processed_size_bytes && l.raw_size_bytes !== l.processed_size_bytes)
-            ? ` · ${fmtKB(l.raw_size_bytes)} -> ${fmtKB(l.processed_size_bytes)}`
-            : (l.raw_size_bytes ? ` · ${fmtKB(l.raw_size_bytes)}` : '');
-          const framesHtml = (l.frame_urls && l.frame_urls.length)
-            ? `<div class="grid grid-cols-3 gap-1.5">${l.frame_urls.map((u, i) => `<img src="${u}" alt="frame ${i+1}" class="w-full aspect-[4/3] object-cover rounded-lg border border-[#e7e0d2]" />`).join('')}</div>`
-            : '';
-          const isPending = l.verification_status === 'checking' || l.verification_status === 'processing';
-          const videoHtml = l.video_url
-            ? `<video src="${l.video_url}" controls playsinline class="w-full rounded-xl bg-black max-h-56"></video>`
-            : isPending
-              ? `<div class="w-full py-6 rounded-xl bg-[#f3efe7] text-center text-xs text-[#6e7366] animate-pulse">Checking frames with local AI (video will be deleted right after)...</div>`
-              : '';
+          const pending = l.verification_status === 'checking' || l.verification_status === 'processing';
+          const bad = l.verification_status === 'failed' || l.verification_status === 'rejected';
+          const badge = pending ? 'bg-[#f9eed4] text-[#7a520b] pulse-soft' : bad ? 'bg-[#f8dbd4] text-[#8a2e19]' : 'bg-[#d9eedc] text-[#244d31]';
+          const kb = l.raw_size_bytes ? ` · ${Math.round(l.raw_size_bytes / 1024)} KB` : '';
           return `
-            <div class="border border-[#ece5d7] rounded-2xl p-3 space-y-2">
-              <div class="flex justify-between items-center text-xs text-[#6e7366]">
-                <span>${new Date(l.created_at).toLocaleString()}${sizeInfo}</span>
-                <span class="${badgeCls} px-2 py-0.5 rounded-full font-medium">${l.verification_status}</span>
+            <div class="border-2 border-[#29332b] bg-[#fbf8ed] rounded-xl p-3 space-y-1.5">
+              <div class="flex justify-between items-center gap-2">
+                <span class="text-[11px] text-[#5e695c]">${new Date(l.created_at).toLocaleString()}${kb}</span>
+                <span class="${badge} font-pixel text-[9px] border border-[#29332b] px-2 py-0.5 rounded uppercase">${l.verification_status}</span>
               </div>
-              ${videoHtml}
-              ${framesHtml}
-              <p class="text-[11px] text-[#8a8d80]">${l.note}</p>
-            </div>
-          `;
+              <p class="text-xs text-[#3b453c]">${l.note}</p>
+            </div>`;
         }).join('');
         clearTimeout(state.pollId);
-        if (p.logs.some((l) => (l.verification_status === 'checking' || l.verification_status === 'processing'))) {
+        if (p.logs.some((l) => l.verification_status === 'checking' || l.verification_status === 'processing')) {
           state.pollId = setTimeout(async () => {
-            try {
-              const d = await api('/api/plants/active');
-              state.plant = d.plant;
-              renderPlant();
-            } catch {}
+            try { const d = await api('/api/plants/active'); state.plant = d.plant; renderPlant(); } catch {}
           }, 2500);
         }
       } else {
@@ -311,262 +318,178 @@
       const data = await api('/api/plants/active');
       state.plant = data.plant;
       state.devMode = !!data.dev_mode;
-      if (data.just_died) {
-        toast(`${data.just_died.name} ran out of water and moved to the graveyard.`, 'err');
-      }
+      if (data.just_died) toast(`${data.just_died.name} ran out of water and moved to the Graveyard.`, 'err');
       renderPlant();
-      if (window.location.pathname.startsWith('/water/') && state.plant) {
-        openCamera();
-      }
+      if (location.pathname.startsWith('/water/') && state.plant) openCamera();
     }
 
     async function loadGraveyard() {
       const data = await api('/api/plants/graveyard');
       const list = $('graveyard-list');
       if (!data.plants.length) {
-        list.innerHTML = '<p class="text-sm text-[#8a8d80] py-6 text-center">No fallen plants yet. Keep it up!</p>';
+        list.innerHTML = '<p class="font-pixel text-[10px] text-[#6e7769] py-6 text-center">EMPTY FOR NOW. KEEP WATERING!</p>';
         return;
       }
       list.innerHTML = data.plants.map((p) => `
-        <div class="flex items-center gap-3 p-3 rounded-2xl bg-[#f3efe7]">
-          <img src="${p.photo_url}" class="w-14 h-14 rounded-xl object-cover grayscale opacity-75" />
+        <div class="flex items-center gap-3 p-3 rounded-xl border-2 border-[#29332b] bg-[#ebe5d2]">
+          <img src="${p.photo_url}" class="w-14 h-14 rounded-lg border-2 border-[#29332b] object-cover grayscale opacity-80" />
           <div class="flex-1 min-w-0">
-            <p class="font-semibold truncate">${p.name}</p>
-            <p class="text-xs text-[#6e7366] truncate">${p.species}</p>
-            <p class="text-[11px] text-[#8a8d80]">Lived ${p.days_alive}d · Watered ${p.watering_count}x · Died ${new Date(p.died_at).toLocaleDateString()}</p>
+            <p class="font-pixel text-sm truncate">${p.name}</p>
+            <p class="text-[11px] text-[#5e695c] truncate">${cleanSpecies(p.species)}</p>
+            <p class="font-pixel text-[9px] text-[#5e695c] mt-1">RIP ${new Date(p.died_at).toLocaleDateString()} · ${p.days_alive}D · ${p.watering_count}X</p>
           </div>
-        </div>
-      `).join('');
+        </div>`).join('');
     }
 
     $('tab-login').onclick = () => {
-      state.mode = 'login';
-      $('auth-submit').textContent = 'Log in';
-      $('tab-login').className = 'flex-1 py-1.5 text-sm font-medium rounded-lg bg-[#fffdf8] shadow-sm';
-      $('tab-register').className = 'flex-1 py-1.5 text-sm font-medium rounded-lg text-[#6e7366]';
+      state.mode = 'login'; $('auth-submit').textContent = 'Enter windowsill';
+      $('tab-login').className = 'flex-1 retro-btn btn-sage font-pixel text-xs py-2 rounded-xl';
+      $('tab-register').className = 'flex-1 retro-btn btn-sand font-pixel text-xs py-2 rounded-xl';
     };
     $('tab-register').onclick = () => {
-      state.mode = 'register';
-      $('auth-submit').textContent = 'Create account';
-      $('tab-register').className = 'flex-1 py-1.5 text-sm font-medium rounded-lg bg-[#fffdf8] shadow-sm';
-      $('tab-login').className = 'flex-1 py-1.5 text-sm font-medium rounded-lg text-[#6e7366]';
+      state.mode = 'register'; $('auth-submit').textContent = 'Create account';
+      $('tab-register').className = 'flex-1 retro-btn btn-sage font-pixel text-xs py-2 rounded-xl';
+      $('tab-login').className = 'flex-1 retro-btn btn-sand font-pixel text-xs py-2 rounded-xl';
     };
-
     $('auth-form').onsubmit = async (e) => {
       e.preventDefault();
       try {
-        const endpoint = state.mode === 'login' ? '/api/auth/login' : '/api/auth/register';
-        const user = await api(endpoint, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: $('auth-username').value.trim(), password: $('auth-password').value }),
+        const user = await api(state.mode === 'login' ? '/api/auth/login' : '/api/auth/register', {
+          method:'POST', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ username:$('auth-username').value.trim(), password:$('auth-password').value })
         });
-        $('username-badge').textContent = user.username;
-        showSection('app');
-        await loadActive();
-      } catch (err) {
-        toast(err.message, 'err');
-      }
+        $('username-badge').textContent = user.username; showSection('app'); await loadActive();
+      } catch (err) { toast(err.message, 'err'); }
     };
-
-    $('logout-btn').onclick = async () => {
-      await api('/api/auth/logout', { method: 'POST' });
-      state.plant = null;
-      showSection('auth');
-    };
-
+    $('logout-btn').onclick = async () => { await api('/api/auth/logout', { method:'POST' }); state.plant = null; showSection('auth'); };
     $('nav-home').onclick = () => switchTab('home');
     $('nav-graveyard').onclick = () => switchTab('graveyard');
 
     $('create-form').onsubmit = async (e) => {
       e.preventDefault();
-      const btn = $('create-btn');
-      btn.disabled = true;
-      btn.textContent = 'Uploading & checking species...';
+      const btn = $('create-btn'); btn.disabled = true; btn.textContent = 'Planting...';
       try {
         const fd = new FormData();
         fd.append('name', $('plant-name').value.trim());
         fd.append('photo', $('plant-photo').files[0]);
         if ($('plant-interval').value) fd.append('interval_days', $('plant-interval').value);
-        const data = await api('/api/plants', { method: 'POST', body: fd });
-        state.plant = data.plant;
-        renderPlant();
-        toast(`Welcome home, ${data.plant.name}! Timer set to every ${data.plant.watering_interval_days} day(s).`);
-        $('create-form').reset();
-      } catch (err) {
-        toast(err.message, 'err');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Plant it';
-      }
+        const data = await api('/api/plants', { method:'POST', body:fd });
+        state.plant = data.plant; renderPlant(); $('create-form').reset();
+        toast(`${data.plant.name} is alive! Water every ${data.plant.watering_interval_days} day(s).`);
+      } catch (err) { toast(err.message, 'err'); }
+      finally { btn.disabled = false; btn.textContent = 'Start game'; }
     };
 
     $('vacation-btn').onclick = async () => {
       try {
-        const data = await api(`/api/plants/${state.plant.id}/vacation`, { method: 'POST' });
-        state.plant = data.plant;
-        renderPlant();
+        const data = await api(`/api/plants/${state.plant.id}/vacation`, { method:'POST' });
+        state.plant = data.plant; renderPlant();
         toast(data.plant.vacation_mode ? 'Vacation mode on. Timer paused!' : 'Welcome back! Timer resumed.');
-      } catch (err) {
-        toast(err.message, 'err');
-      }
+      } catch (err) { toast(err.message, 'err'); }
     };
-
     $('interval-btn').onclick = async () => {
       const val = prompt('Watering interval in days (1-30):', String(state.plant.watering_interval_days));
       if (!val) return;
       try {
         const data = await api(`/api/plants/${state.plant.id}/interval`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ watering_interval_days: Number(val) }),
+          method:'PATCH', headers:{'Content-Type':'application/json'},
+          body: JSON.stringify({ watering_interval_days:Number(val) })
         });
-        state.plant = data.plant;
-        renderPlant();
-        toast('Timer updated.');
-      } catch (err) {
-        toast(err.message, 'err');
-      }
+        state.plant = data.plant; renderPlant(); toast('Timer updated.');
+      } catch (err) { toast(err.message, 'err'); }
     };
 
     document.querySelectorAll('.dev-dmg').forEach((btn) => {
       btn.onclick = async () => {
         try {
           const data = await api(`/api/plants/${state.plant.id}/dev/damage`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ hours: Number(btn.dataset.hours) }),
+            method:'POST', headers:{'Content-Type':'application/json'},
+            body: JSON.stringify({ hours:Number(btn.dataset.hours) })
           });
-          if (data.plant.status === 'dead') {
-            toast(`${data.plant.name} died and moved to the graveyard.`, 'err');
-            state.plant = null;
-            renderPlant();
-          } else {
-            state.plant = data.plant;
-            renderPlant();
-          }
-        } catch (err) {
-          toast(err.message, 'err');
-        }
+          if (data.plant.status === 'dead') { toast(`${data.plant.name} moved to the Graveyard.`, 'err'); state.plant = null; }
+          else state.plant = data.plant;
+          renderPlant();
+        } catch (err) { toast(err.message, 'err'); }
       };
     });
 
     $('qr-btn').onclick = () => {
+      $('qr-plant-name').textContent = state.plant.name;
       $('qr-img').src = `/api/plants/${state.plant.id}/qr.png?t=${Date.now()}`;
-      $('qr-hint').textContent = `${window.location.origin}/water/${state.plant.id}`;
+      $('qr-hint').textContent = `${location.origin}/water/${state.plant.id}`;
       $('qr-modal').classList.remove('hidden');
     };
+    $('print-qr-btn').onclick = () => window.print();
     $('close-qr-btn').onclick = () => $('qr-modal').classList.add('hidden');
 
-    function pickMimeType() {
-      const candidates = ['video/webm;codecs=vp8,opus', 'video/webm;codecs=vp9,opus', 'video/webm', 'video/mp4'];
-      for (const t of candidates) {
+    function pickMime() {
+      for (const t of ['video/webm;codecs=vp8,opus','video/webm;codecs=vp9,opus','video/webm','video/mp4']) {
         if (window.MediaRecorder && MediaRecorder.isTypeSupported(t)) return t;
       }
       return '';
     }
-
     async function openCamera() {
       $('cam-modal').classList.remove('hidden');
       $('cam-error').classList.add('hidden');
       $('start-rec-btn').classList.remove('hidden');
       $('stop-rec-btn').classList.add('hidden');
       $('stop-rec-btn').disabled = false;
-      $('stop-rec-btn').textContent = 'Stop & upload';
+      $('stop-rec-btn').textContent = 'Stop & check';
       $('rec-badge').classList.add('hidden');
       try {
-        state.stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: { ideal: 'environment' }, width: { ideal: 720 }, height: { ideal: 1280 } },
-          audio: true,
-        });
+        state.stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' }, width:{ ideal:720 }, height:{ ideal:1280 } }, audio:true });
         $('cam-preview').srcObject = state.stream;
       } catch (err) {
-        $('cam-error').textContent = `Camera error: ${err.message}. (Phones require HTTPS!)`;
+        $('cam-error').textContent = `Camera error: ${err.message} (HTTPS required on phones).`;
         $('cam-error').classList.remove('hidden');
       }
     }
-
     function closeCamera() {
       clearInterval(state.timerId);
       if (state.recorder && state.recorder.state === 'recording') state.recorder.stop();
       if (state.stream) state.stream.getTracks().forEach((t) => t.stop());
-      state.stream = null;
-      $('cam-preview').srcObject = null;
-      $('cam-modal').classList.add('hidden');
+      state.stream = null; $('cam-preview').srcObject = null; $('cam-modal').classList.add('hidden');
     }
-
     $('open-cam-btn').onclick = openCamera;
     $('close-cam-btn').onclick = closeCamera;
-
     $('start-rec-btn').onclick = () => {
       if (!state.stream) return;
-      state.chunks = [];
-      state.mimeType = pickMimeType();
-      try {
-        state.recorder = state.mimeType
-          ? new MediaRecorder(state.stream, { mimeType: state.mimeType, videoBitsPerSecond: 1200000 })
-          : new MediaRecorder(state.stream);
-      } catch {
-        state.recorder = new MediaRecorder(state.stream);
-      }
+      state.chunks = []; state.mimeType = pickMime();
+      try { state.recorder = state.mimeType ? new MediaRecorder(state.stream, { mimeType:state.mimeType, videoBitsPerSecond:1200000 }) : new MediaRecorder(state.stream); }
+      catch { state.recorder = new MediaRecorder(state.stream); }
       state.recorder.ondataavailable = (e) => { if (e.data.size > 0) state.chunks.push(e.data); };
       state.recorder.onstop = uploadRecording;
       state.recorder.start();
-
-      let left = 10;
-      $('rec-timer').textContent = left;
-      $('rec-badge').classList.remove('hidden');
-      $('start-rec-btn').classList.add('hidden');
-      $('stop-rec-btn').classList.remove('hidden');
-
+      let left = 10; $('rec-timer').textContent = left;
+      $('rec-badge').classList.remove('hidden'); $('start-rec-btn').classList.add('hidden'); $('stop-rec-btn').classList.remove('hidden');
       state.timerId = setInterval(() => {
-        left -= 1;
-        $('rec-timer').textContent = left;
-        if (left <= 0 && state.recorder && state.recorder.state === 'recording') {
-          state.recorder.stop();
-        }
+        left -= 1; $('rec-timer').textContent = left;
+        if (left <= 0 && state.recorder && state.recorder.state === 'recording') state.recorder.stop();
       }, 1000);
     };
-
-    $('stop-rec-btn').onclick = () => {
-      clearInterval(state.timerId);
-      if (state.recorder && state.recorder.state === 'recording') state.recorder.stop();
-    };
+    $('stop-rec-btn').onclick = () => { clearInterval(state.timerId); if (state.recorder && state.recorder.state === 'recording') state.recorder.stop(); };
 
     async function uploadRecording() {
       clearInterval(state.timerId);
       if (!state.chunks.length) return;
       const mime = (state.mimeType || state.chunks[0].type || 'video/webm').split(';')[0];
-      const ext = mime.includes('mp4') ? 'mp4' : 'webm';
-      const blob = new Blob(state.chunks, { type: mime });
       const fd = new FormData();
-      fd.append('video', blob, `watering.${ext}`);
-      $('stop-rec-btn').disabled = true;
-      $('stop-rec-btn').textContent = 'Uploading...';
+      fd.append('video', new Blob(state.chunks, { type:mime }), `watering.${mime.includes('mp4') ? 'mp4' : 'webm'}`);
+      $('stop-rec-btn').disabled = true; $('stop-rec-btn').textContent = 'Checking...';
       try {
-        const data = await api(`/api/plants/${state.plant.id}/water`, { method: 'POST', body: fd });
-        state.plant = data.plant;
-        closeCamera();
-        renderPlant();
-        toast(`Video sent! Local AI is checking if you really watered ${data.plant.name}...`);
+        const data = await api(`/api/plants/${state.plant.id}/water`, { method:'POST', body:fd });
+        state.plant = data.plant; closeCamera(); renderPlant();
+        toast(`Sent! Local AI is checking ${data.plant.name}...`);
       } catch (err) {
-        $('cam-error').textContent = err.message;
-        $('cam-error').classList.remove('hidden');
+        $('cam-error').textContent = err.message; $('cam-error').classList.remove('hidden');
       } finally {
-        $('stop-rec-btn').disabled = false;
-        $('stop-rec-btn').textContent = 'Stop & upload';
+        $('stop-rec-btn').disabled = false; $('stop-rec-btn').textContent = 'Stop & check';
       }
     }
 
     (async () => {
-      try {
-        const user = await api('/api/auth/me');
-        $('username-badge').textContent = user.username;
-        showSection('app');
-        await loadActive();
-      } catch {
-        showSection('auth');
-      }
+      try { const u = await api('/api/auth/me'); $('username-badge').textContent = u.username; showSection('app'); await loadActive(); }
+      catch { showSection('auth'); }
     })();
   </script>
 </body>
