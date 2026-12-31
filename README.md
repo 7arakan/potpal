@@ -4,6 +4,13 @@ A cozy, real-life Tamagotchi for houseplants — self-hosted on a home Linux Min
 
 Upload a photo of your plant to start a watering timer. To keep it alive, scan the QR tag on the pot and record a **10-second live watering video**. A local vision model verifies the video on an RTX 4070 Ti and **deletes the video immediately after verification**. If the timer hits 0%, the plant moves to the **Graveyard** permanently.
 
+## Screenshots
+
+<p align="center">
+  <img src="docs/screenshots/app.png" width="260" alt="Potpal main plant card" />
+  <img src="docs/screenshots/login.png" width="260" alt="Potpal login screen" />
+</p>
+
 ## Architecture
 
 ```text
