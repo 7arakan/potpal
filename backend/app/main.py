@@ -26,7 +26,7 @@ from .auth import (
     verify_password,
 )
 from .models import Base, Plant, User, WateringLog, utcnow
-from .plant_id import analyze_plant_photo
+from .plant_id import analyze_plant_photo, normalize_tips
 from .storage import delete_object, ensure_bucket, get_object, upload_bytes
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://plant:plant_dev_password@db:5432/plant")
@@ -155,6 +155,7 @@ def compute_and_sync_plant(plant: Plant, db: Session) -> dict:
         "preferred_hour": plant.preferred_hour,
         "best_time_label": plant.best_time_label or f"{plant.preferred_hour:02d}:00",
         "care_tips": plant.care_tips or "",
+        "care_tips_list": normalize_tips(plant.care_tips) if plant.care_tips else [],
         "status": plant.status,
         "hp": hp,
         "overdue": overdue,
@@ -279,12 +280,13 @@ def me(user: User = Depends(get_current_user)):
 @app.get("/api/plants/active")
 def get_active_plant(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     plant = db.scalar(select(Plant).where(Plant.owner_id == user.id, Plant.status == "alive").order_by(Plant.created_at.desc()))
+    dead_count = int(db.scalar(select(func.count()).select_from(Plant).where(Plant.owner_id == user.id, Plant.status == "dead")) or 0)
     if not plant:
-        return {"plant": None, "dev_mode": DEV_MODE}
+        return {"plant": None, "graveyard_count": dead_count, "dev_mode": DEV_MODE}
     data = compute_and_sync_plant(plant, db)
     if data["status"] == "dead":
-        return {"plant": None, "just_died": data, "dev_mode": DEV_MODE}
-    return {"plant": data, "dev_mode": DEV_MODE}
+        return {"plant": None, "just_died": data, "graveyard_count": dead_count + 1, "dev_mode": DEV_MODE}
+    return {"plant": data, "graveyard_count": dead_count, "dev_mode": DEV_MODE}
 
 
 @app.get("/api/plants/graveyard")

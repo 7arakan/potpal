@@ -3,124 +3,162 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Potpal — Pocket pet for real plants</title>
+  <title>POTPAL — Keep your real plant alive</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Silkscreen:wght@400;700&family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    :root { --ink:#29332b; --paper:#fffdf4; --bg:#eef0df; --dot:#d6dac2; --sage:#5ba470; --sage-d:#468658; --sand:#ebe5d2; --clay:#df7258; }
-    body { background:var(--bg); background-image:radial-gradient(var(--dot) 1.5px,transparent 1.5px); background-size:16px 16px; color:var(--ink); font-family:"DM Sans",system-ui,sans-serif; }
-    .font-pixel { font-family:"Silkscreen",ui-monospace,monospace; }
-    .shell { background:var(--paper); border:3px solid var(--ink); box-shadow:5px 5px 0 var(--ink); }
-    .retro-btn { border:3px solid var(--ink); box-shadow:3px 3px 0 var(--ink); transition:transform .08s,box-shadow .08s; }
-    .retro-btn:hover:not(:disabled) { transform:translate(-1px,-1px); box-shadow:4px 4px 0 var(--ink); }
-    .retro-btn:active:not(:disabled) { transform:translate(2px,2px); box-shadow:1px 1px 0 var(--ink); }
-    .retro-btn:disabled { opacity:.6; cursor:not-allowed; }
-    .btn-sage { background:var(--sage); color:#fff; }
-    .btn-sage:hover:not(:disabled) { background:var(--sage-d); }
-    .btn-sand { background:var(--sand); color:var(--ink); }
-    .btn-clay { background:var(--clay); color:#fff; }
-    .retro-input { border:2.5px solid var(--ink); background:#fff; box-shadow:inset 2px 2px 0 rgba(41,51,43,.08); }
-    .retro-input:focus { outline:none; background:#fcfff5; box-shadow:3px 3px 0 var(--sage); }
-    @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2px)} }
-    .mascot { animation:bob 2.4s steps(2,end) infinite; }
+    :root {
+      --bg: #F7F4EB;
+      --card: #FFFFFF;
+      --ink: #141414;
+      --muted: #4A4843;
+      --cta: #0E7C58;
+      --cta-hover: #0B6547;
+      --hp: #2EE573;
+      --sand: #EFECE4;
+      --clay: #E05D44;
+    }
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+    }
+    .font-pixel { font-family: "Silkscreen", ui-monospace, monospace; }
+    .font-mono-num { font-family: "Space Mono", ui-monospace, monospace; }
+    .neo-box {
+      background: var(--card);
+      border: 2.5px solid var(--ink);
+      border-radius: 16px;
+      box-shadow: 5px 5px 0 var(--ink);
+    }
+    .neo-btn {
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      box-shadow: 3px 3px 0 var(--ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
+    }
+    .neo-btn-lg {
+      border: 2px solid var(--ink);
+      border-radius: 10px;
+      box-shadow: 4px 4px 0 var(--ink);
+      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
+    }
+    .neo-btn:active:not(:disabled),
+    .neo-btn-lg:active:not(:disabled) {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+    .neo-btn:disabled, .neo-btn-lg:disabled { opacity: 0.6; cursor: not-allowed; }
+    .neo-pill {
+      border: 1.5px solid var(--ink);
+      box-shadow: 2px 2px 0 var(--ink);
+      border-radius: 999px;
+    }
+    .neo-input { border: 2px solid var(--ink); border-radius: 10px; background: #FFFFFF; }
+    .neo-input:focus { outline: none; box-shadow: 3px 3px 0 var(--cta); }
+    .hp-fill { border-top: 2px solid rgba(255, 255, 255, 0.45); }
     @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.55} }
-    .pulse-soft { animation:blink 1.4s ease-in-out infinite; }
+    .pulse-soft { animation: blink 1.4s ease-in-out infinite; }
     @media print {
-      body * { visibility:hidden !important; }
-      #qr-print-area, #qr-print-area * { visibility:visible !important; }
-      #qr-print-area { position:fixed; inset:24px auto auto 24px; width:240px; background:#fff !important; }
+      body * { visibility: hidden !important; }
+      #qr-print-area, #qr-print-area * { visibility: visible !important; }
+      #qr-print-area { position: fixed; inset: 24px auto auto 24px; width: 240px; background: #fff !important; }
     }
   </style>
 </head>
 <body class="min-h-screen">
-  <div class="max-w-lg mx-auto px-4 py-6">
-    <header class="flex items-center justify-between mb-5">
-      <div class="flex items-center gap-3">
-        <div class="w-11 h-11 rounded-xl border-[3px] border-[#29332b] bg-[#d9eedc] flex items-center justify-center shadow-[3px_3px_0_#29332b]">
-          <svg class="mascot w-8 h-8" viewBox="0 0 16 16" shape-rendering="crispEdges">
-            <rect x="7" y="4" width="2" height="5" fill="#3a6e47"/><rect x="4" y="3" width="3" height="2" fill="#5ba470"/>
-            <rect x="3" y="4" width="2" height="2" fill="#5ba470"/><rect x="9" y="2" width="3" height="2" fill="#5ba470"/>
-            <rect x="11" y="3" width="2" height="2" fill="#5ba470"/><rect x="4" y="9" width="8" height="2" fill="#c95d44"/>
-            <rect x="5" y="10" width="6" height="4" fill="#df7258"/><rect x="6" y="11" width="1" height="1" fill="#29332b"/>
-            <rect x="9" y="11" width="1" height="1" fill="#29332b"/><rect x="7" y="12" width="2" height="1" fill="#29332b"/>
+  <div class="max-w-md mx-auto px-4 py-4 space-y-4">
+    <!-- Header -->
+    <header class="flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-[10px] border-2 border-[#141414] bg-[#D1FAE5] shadow-[3px_3px_0_#141414] flex items-center justify-center">
+          <svg class="w-5 h-5" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="7" y="3" width="2" height="6" fill="#0E7C58"/>
+            <rect x="4" y="3" width="3" height="2" fill="#0E7C58"/>
+            <rect x="9" y="2" width="3" height="2" fill="#0E7C58"/>
+            <rect x="4" y="9" width="8" height="2" fill="#141414"/>
+            <rect x="5" y="11" width="6" height="3" fill="#E05D44"/>
           </svg>
         </div>
-        <div>
-          <h1 class="font-pixel text-2xl font-bold leading-none">Potpal</h1>
-          <p class="font-pixel text-[10px] text-[#5e695c] uppercase mt-1">real-life pocket pet</p>
-        </div>
+        <span class="font-pixel text-xl font-bold tracking-tight">POTPAL</span>
       </div>
+
       <div id="user-bar" class="hidden items-center gap-2">
-        <span id="username-badge" class="font-pixel text-[10px] bg-[#fffdf4] border-2 border-[#29332b] px-2.5 py-1 rounded-lg"></span>
-        <button id="logout-btn" class="font-pixel text-[10px] underline hover:text-[#df7258]">Exit</button>
+        <span id="username-badge" class="neo-btn bg-[#FFFFFF] px-3 py-1.5 text-xs font-bold"></span>
+        <button id="logout-btn" class="neo-btn bg-[#EFECE4] hover:bg-[#e4dfd3] px-3 py-1.5 text-xs font-bold">Exit</button>
       </div>
     </header>
 
-    <div id="toast" class="hidden mb-4 px-4 py-3 rounded-xl border-[2.5px] border-[#29332b] text-xs font-medium shadow-[3px_3px_0_#29332b]"></div>
+    <!-- Toast -->
+    <div id="toast" class="hidden px-4 py-3 rounded-xl border-2 border-[#141414] text-xs font-semibold shadow-[3px_3px_0_#141414]"></div>
 
-    <section id="auth-view" class="hidden shell rounded-2xl p-6 space-y-5">
+    <!-- Auth View -->
+    <section id="auth-view" class="hidden neo-box p-5 space-y-4">
       <div class="space-y-2">
-        <span class="inline-block font-pixel text-[10px] bg-[#f2c14e] border-2 border-[#29332b] px-2.5 py-1 rounded-md">V0.4 · HARDCORE MODE</span>
-        <h2 class="font-pixel text-lg leading-snug">Keep your real plant alive</h2>
-        <p class="text-sm text-[#535e51]">AI inspects your plant, picks the best watering time, and verifies a 10s live watering video.</p>
-        <div class="flex flex-wrap gap-1.5 pt-1">
-          <span class="font-pixel text-[9px] bg-[#e3f1e5] border-2 border-[#29332b] px-2 py-0.5 rounded">NO PAUSE</span>
-          <span class="font-pixel text-[9px] bg-[#f9eed4] border-2 border-[#29332b] px-2 py-0.5 rounded">AI CARE TIPS</span>
-          <span class="font-pixel text-[9px] bg-[#f4dfd9] border-2 border-[#29332b] px-2 py-0.5 rounded">VIDEO DELETED</span>
-        </div>
+        <span class="inline-block neo-pill bg-[#D1FAE5] text-[#065F46] px-2.5 py-0.5 text-[11px] font-bold uppercase">Hardcore Mode</span>
+        <h2 class="font-pixel text-base leading-snug pt-1">KEEP YOUR PLANT ALIVE</h2>
+        <p class="text-[13px] text-[#4A4843]">AI picks your watering schedule, writes care tips from your photo, and verifies 10s live watering clips.</p>
       </div>
-      <div class="flex gap-2">
-        <button id="tab-login" class="flex-1 retro-btn btn-sage font-pixel text-xs py-2 rounded-xl">Log in</button>
-        <button id="tab-register" class="flex-1 retro-btn btn-sand font-pixel text-xs py-2 rounded-xl">Sign up</button>
+      <div class="grid grid-cols-2 p-1 bg-[#EFECE4] border-2 border-[#141414] rounded-xl gap-1">
+        <button id="tab-login" class="py-2 text-xs font-bold rounded-lg bg-[#141414] text-[#FAF8F2]">Log in</button>
+        <button id="tab-register" class="py-2 text-xs font-bold rounded-lg text-[#4A4843]">Sign up</button>
       </div>
       <form id="auth-form" class="space-y-3">
         <div>
-          <label class="font-pixel text-[10px] text-[#4e594c]">Username</label>
-          <input id="auth-username" required minlength="3" maxlength="32" placeholder="a-z, 0-9, _ or -" class="w-full mt-1 px-3 py-2.5 rounded-xl retro-input text-sm" />
+          <label class="text-xs font-bold">Username</label>
+          <input id="auth-username" required minlength="3" maxlength="32" placeholder="a-z, 0-9, _ or -" class="w-full mt-1 px-3 py-2.5 neo-input text-sm" />
         </div>
         <div>
-          <label class="font-pixel text-[10px] text-[#4e594c]">Password (min 6 chars)</label>
-          <input id="auth-password" type="password" required minlength="6" class="w-full mt-1 px-3 py-2.5 rounded-xl retro-input text-sm" />
+          <label class="text-xs font-bold">Password (min 6 chars)</label>
+          <input id="auth-password" type="password" required minlength="6" class="w-full mt-1 px-3 py-2.5 neo-input text-sm" />
         </div>
-        <button id="auth-submit" type="submit" class="w-full retro-btn btn-sage font-pixel text-xs py-3 rounded-xl">Enter windowsill</button>
+        <button id="auth-submit" type="submit" class="w-full neo-btn-lg bg-[#0E7C58] hover:bg-[#0B6547] text-white py-3 text-sm font-bold">Enter windowsill</button>
       </form>
     </section>
 
+    <!-- App View -->
     <section id="app-view" class="hidden space-y-4">
-      <nav class="grid grid-cols-2 gap-2">
-        <button id="nav-home" class="retro-btn btn-sage font-pixel text-xs py-2 rounded-xl">My Pet</button>
-        <button id="nav-graveyard" class="retro-btn btn-sand font-pixel text-xs py-2 rounded-xl">Graveyard</button>
+      <!-- Segmented Tabs -->
+      <nav class="neo-box p-1.5 grid grid-cols-2 gap-1.5">
+        <button id="nav-home" class="py-2 rounded-[10px] text-xs font-bold tracking-wide bg-[#141414] text-[#FAF8F2]">MY PET</button>
+        <button id="nav-graveyard" class="py-2 rounded-[10px] text-xs font-bold tracking-wide text-[#4A4843] flex items-center justify-center gap-1.5">
+          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20h10M8 20V10a4 4 0 018 0v10M10 11h4m-2-2v5"/></svg>
+          <span id="graveyard-tab-label">GRAVEYARD (0)</span>
+        </button>
       </nav>
 
-      <div id="create-view" class="hidden shell rounded-2xl p-6">
-        <h2 class="font-pixel text-base mb-1">Adopt a plant</h2>
-        <p class="text-xs text-[#5e695c] mb-4">AI detects species, picks the best watering time &amp; gives care tips.</p>
-        <form id="create-form" class="space-y-4">
+      <!-- Create Plant View -->
+      <div id="create-view" class="hidden neo-box p-5">
+        <h2 class="font-pixel text-base mb-1">ADOPT A PLANT</h2>
+        <p class="text-[13px] text-[#4A4843] mb-4">AI detects species, picks the best watering time &amp; creates 3 care tips from your photo.</p>
+        <form id="create-form" class="space-y-3.5">
           <div>
-            <label class="font-pixel text-[10px] text-[#4e594c]">Nickname</label>
-            <input id="plant-name" required maxlength="60" placeholder="e.g. Listus, Fernie" class="w-full mt-1 px-3 py-2.5 rounded-xl retro-input text-sm" />
+            <label class="text-xs font-bold">Nickname</label>
+            <input id="plant-name" required maxlength="60" placeholder="e.g. Listus" class="w-full mt-1 px-3 py-2.5 neo-input text-sm" />
           </div>
           <div>
-            <label class="font-pixel text-[10px] text-[#4e594c]">Photo (JPG / PNG / WebP, max 10 MB)</label>
-            <input id="plant-photo" type="file" accept="image/jpeg,image/png,image/webp" required class="w-full mt-1 text-xs file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-2 file:border-[#29332b] file:bg-[#ebe5d2] file:font-pixel file:text-[10px]" />
+            <label class="text-xs font-bold">Photo (JPG / PNG / WebP, max 10 MB)</label>
+            <input id="plant-photo" type="file" accept="image/jpeg,image/png,image/webp" required class="w-full mt-1 text-xs file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-2 file:border-[#141414] file:bg-[#EFECE4] file:font-bold" />
           </div>
           <div>
-            <label class="font-pixel text-[10px] text-[#4e594c]">Custom days between watering (optional)</label>
-            <input id="plant-interval" type="number" min="1" max="30" placeholder="Let AI decide" class="w-full mt-1 px-3 py-2.5 rounded-xl retro-input text-sm" />
+            <label class="text-xs font-bold">Custom days between watering (optional)</label>
+            <input id="plant-interval" type="number" min="1" max="30" placeholder="Let AI decide" class="w-full mt-1 px-3 py-2.5 neo-input text-sm" />
           </div>
-          <button type="submit" id="create-btn" class="w-full retro-btn btn-sage font-pixel text-xs py-3 rounded-xl">Analyze &amp; adopt</button>
+          <button type="submit" id="create-btn" class="w-full neo-btn-lg bg-[#0E7C58] hover:bg-[#0B6547] text-white py-3 text-sm font-bold">Analyze &amp; adopt</button>
         </form>
       </div>
 
+      <!-- Active Plant -->
       <div id="plant-view" class="hidden space-y-4">
-        <div class="shell rounded-2xl p-4 space-y-4">
-          <div class="relative rounded-xl border-[3px] border-[#29332b] overflow-hidden bg-[#dfe3d0] aspect-[4/3]">
+        <div class="neo-box p-[18px] space-y-4">
+          <!-- 1. Photo + Badges -->
+          <div class="relative rounded-[12px] border-2 border-[#141414] overflow-hidden bg-[#EFECE4] aspect-[4/3]">
             <img id="plant-img" alt="Your plant" class="w-full h-full object-cover" />
-            <span id="mood-pill" class="absolute top-2.5 left-2.5 font-pixel text-[10px] bg-[#fffdf4] border-2 border-[#29332b] px-2.5 py-0.5 rounded-md shadow-[2px_2px_0_#29332b]"></span>
-            <span id="streak-pill" class="absolute top-2.5 right-2.5 flex items-center gap-1.5 font-pixel text-xs border-2 px-2.5 py-1 rounded-md shadow-[2px_2px_0_#29332b]">
-              <svg id="flame-svg" class="w-4 h-4" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+            <span id="mood-pill" class="absolute top-2.5 left-2.5 neo-pill px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide"></span>
+            <span id="streak-pill" class="absolute top-2.5 right-2.5 neo-pill px-2.5 py-1 flex items-center gap-1.5 font-mono-num text-[11px] font-bold uppercase">
+              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
                 <rect id="fl-o1" x="7" y="1" width="2" height="2"/>
                 <rect id="fl-o2" x="6" y="3" width="4" height="3"/>
                 <rect id="fl-o3" x="4" y="6" width="8" height="6"/>
@@ -130,116 +168,139 @@
               </svg>
               <span id="streak-num">0</span>
             </span>
+            <button id="change-photo-btn" type="button" class="absolute bottom-2.5 right-2.5 neo-pill bg-[#FFFFFF] hover:bg-[#EFECE4] px-2.5 py-1 flex items-center gap-1 text-[11px] font-bold uppercase">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+              <span>Photo</span>
+            </button>
+            <input id="change-photo-input" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
           </div>
 
-          <div class="flex items-start justify-between gap-3">
+          <!-- 2. Plant Name + Clear QR Tag Button -->
+          <div class="flex items-center justify-between gap-3">
             <div class="min-w-0">
-              <h2 id="plant-title" class="font-pixel text-2xl leading-tight truncate"></h2>
-              <p id="plant-species" class="text-xs text-[#5e695c] mt-0.5"></p>
+              <h2 id="plant-title" class="font-pixel text-[22px] leading-tight truncate uppercase"></h2>
+              <p id="plant-species" class="text-[13px] text-[#4A4843] mt-0.5 truncate"></p>
             </div>
-            <div class="flex gap-1.5 shrink-0">
-              <button id="change-photo-btn" class="retro-btn btn-sand font-pixel text-[10px] px-2.5 py-2 rounded-xl">Photo</button>
-              <input id="change-photo-input" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
-              <button id="qr-btn" class="retro-btn btn-sand font-pixel text-[10px] px-2.5 py-2 rounded-xl">QR</button>
+            <button id="qr-btn" type="button" class="neo-btn bg-[#FFFFFF] hover:bg-[#EFECE4] px-3 py-2 flex items-center gap-1.5 text-xs font-bold shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 3h3m4 0h-1m-3-3v7m3-3v3"/></svg>
+              <span>QR Tag</span>
+            </button>
+          </div>
+
+          <!-- 3. Solid Retro HP Bar + Single Grouped Timer/Check Line -->
+          <div class="space-y-2">
+            <div class="flex items-baseline justify-between gap-2">
+              <div class="flex items-baseline gap-1.5">
+                <span class="font-pixel text-sm font-bold">HP</span>
+                <span id="hp-percent" class="font-mono-num text-sm font-bold">100%</span>
+              </div>
+              <span id="hp-state-note" class="text-[13px] font-semibold text-[#4A4843]"></span>
+            </div>
+            <div class="h-[20px] border-2 border-[#141414] rounded-[8px] p-[2px] bg-[#EFECE4]">
+              <div id="hp-bar" class="h-full rounded-[4px] hp-fill transition-all duration-500"></div>
+            </div>
+            <div class="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
+              <span id="schedule-line" class="font-mono-num text-xs font-bold text-[#4A4843]"></span>
+              <span id="check-pill" class="hidden neo-pill px-2.5 py-0.5 text-[11px] font-bold shrink-0"></span>
             </div>
           </div>
 
-          <!-- Solid HP Bar -->
-          <div class="bg-[#f4f0e1] border-2 border-[#29332b] rounded-xl p-3 space-y-2">
-            <div class="flex justify-between items-center gap-2">
-              <span id="hp-label" class="font-pixel text-xs font-bold">HP 100%</span>
-              <span id="time-left" class="font-pixel text-[10px] text-[#5e695c]"></span>
-            </div>
-            <div class="w-full h-5 bg-[#e7e1cf] border-2 border-[#29332b] rounded-md overflow-hidden">
-              <div id="hp-bar" class="h-full transition-all duration-500"></div>
-            </div>
-            <p id="schedule-hint" class="text-[11px] text-[#5e695c]"></p>
+          <!-- 4. Primary CTA Row -->
+          <div class="flex gap-2.5">
+            <button id="open-cam-btn" type="button" class="flex-1 h-[56px] neo-btn-lg bg-[#0E7C58] hover:bg-[#0B6547] text-white px-4 flex items-center justify-center gap-3">
+              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>
+              <div class="text-left leading-tight">
+                <div class="text-sm font-bold tracking-wide">WATER NOW</div>
+                <div class="text-[12px] text-white/90 font-medium">10s live video check</div>
+              </div>
+            </button>
+            <button id="interval-btn" type="button" class="h-[56px] min-w-[74px] neo-btn bg-[#FFFFFF] hover:bg-[#EFECE4] px-2 flex flex-col items-center justify-center gap-0.5 shrink-0">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>
+              <span class="text-[10px] font-bold">Schedule</span>
+            </button>
           </div>
 
-          <!-- Latest Verification Status (no raw logs) -->
-          <div id="check-banner" class="hidden border-2 border-[#29332b] rounded-xl px-3.5 py-2.5 text-xs"></div>
-
-          <div class="flex gap-2">
-            <button id="open-cam-btn" class="flex-1 retro-btn btn-sage font-pixel text-xs py-3.5 rounded-xl">Water now · 10s video</button>
-            <button id="interval-btn" class="retro-btn btn-sand font-pixel text-[10px] px-3.5 rounded-xl">Timer</button>
-          </div>
-
-          <!-- AI Care Tips -->
-          <div class="border-2 border-[#29332b] bg-[#f7f4e8] rounded-xl p-3.5 space-y-2">
-            <div class="flex items-center justify-between gap-2">
-              <span class="font-pixel text-[10px] text-[#3a6e47]">CARE TIPS &amp; BEST TIME</span>
-              <button id="analyze-btn" class="font-pixel text-[9px] underline hover:text-[#468658]">Refresh AI tips</button>
-            </div>
-            <p id="best-time-text" class="text-xs font-semibold"></p>
-            <p id="care-tips-text" class="text-xs text-[#4a5448] leading-relaxed"></p>
-          </div>
-
-          <div id="dev-panel" class="hidden pt-3 border-t-2 border-dashed border-[#c7c2b0]">
-            <p class="font-pixel text-[9px] text-[#777c6e] mb-2">DEV TEST CONTROLS</p>
+          <div id="dev-panel" class="hidden pt-3 border-t-2 border-dashed border-[#DCD7CA]">
             <div class="grid grid-cols-3 gap-2">
-              <button data-hours="24" class="dev-dmg retro-btn btn-sand font-pixel text-[9px] py-1.5 rounded-lg">-24h</button>
-              <button data-hours="72" class="dev-dmg retro-btn btn-sand font-pixel text-[9px] py-1.5 rounded-lg">-72h</button>
-              <button data-hours="720" class="dev-dmg retro-btn btn-clay font-pixel text-[9px] py-1.5 rounded-lg">Kill</button>
+              <button data-hours="24" class="dev-dmg neo-btn bg-[#EFECE4] text-xs font-bold py-1.5">-24h</button>
+              <button data-hours="72" class="dev-dmg neo-btn bg-[#EFECE4] text-xs font-bold py-1.5">-72h</button>
+              <button data-hours="720" class="dev-dmg neo-btn bg-[#E05D44] text-white text-xs font-bold py-1.5">Kill</button>
             </div>
           </div>
+        </div>
+
+        <!-- Care Tips Card (auto-generated from current photo) -->
+        <div class="neo-box p-[18px] space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-[#0E7C58]">Care Tips</h3>
+            <span class="text-[11px] font-medium text-[#4A4843]">From current photo</span>
+          </div>
+          <ul id="care-tips-list" class="space-y-2.5 text-[13px] text-[#141414] leading-snug"></ul>
         </div>
       </div>
 
-      <div id="graveyard-view" class="hidden shell rounded-2xl p-5 space-y-4">
+      <!-- Graveyard View -->
+      <div id="graveyard-view" class="hidden neo-box p-[18px] space-y-3">
         <div>
-          <h2 class="font-pixel text-base">Graveyard</h2>
-          <p class="text-xs text-[#5e695c] mt-1">Fallen pals cannot be revived. Rest in soil.</p>
+          <h2 class="font-pixel text-base">GRAVEYARD</h2>
+          <p class="text-[13px] text-[#4A4843] mt-0.5">Fallen pals cannot be revived. Rest in soil.</p>
         </div>
-        <div id="graveyard-list" class="space-y-3"></div>
+        <div id="graveyard-list" class="space-y-2.5"></div>
       </div>
     </section>
-
-    <footer class="mt-6 text-center font-pixel text-[9px] text-[#6e7769]">POTPAL · SELF-HOSTED · VIDEOS AUTO-DELETED</footer>
   </div>
 
-  <div id="cam-modal" class="hidden fixed inset-0 bg-[#1f2620]/85 z-50 flex items-center justify-center p-4">
-    <div class="shell rounded-2xl w-full max-w-md overflow-hidden">
-      <div class="p-3.5 flex items-center justify-between border-b-[3px] border-[#29332b] bg-[#ebe5d2]">
-        <h3 class="font-pixel text-xs">Live watering proof · 10s</h3>
-        <button id="close-cam-btn" class="font-pixel text-[10px] underline">Close</button>
+  <!-- Camera Modal -->
+  <div id="cam-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="neo-box w-full max-w-md overflow-hidden">
+      <div class="p-3.5 flex items-center justify-between border-b-2 border-[#141414] bg-[#EFECE4]">
+        <h3 class="text-sm font-bold">Live watering proof · 10s</h3>
+        <button id="close-cam-btn" class="text-xs font-bold underline">Close</button>
       </div>
-      <div class="relative bg-black aspect-[3/4] max-h-[60vh] mx-auto border-b-[3px] border-[#29332b]">
+      <div class="relative bg-black aspect-[3/4] max-h-[60vh] mx-auto border-b-2 border-[#141414]">
         <video id="cam-preview" autoplay playsinline muted class="w-full h-full object-cover"></video>
-        <div id="rec-badge" class="hidden absolute top-3 left-3 bg-[#df7258] text-white font-pixel text-[10px] border-2 border-[#29332b] px-2.5 py-1 rounded-md">REC <span id="rec-timer">10</span>s</div>
+        <div id="rec-badge" class="hidden absolute top-3 left-3 bg-[#E05D44] text-white font-pixel text-[10px] border-2 border-[#141414] px-2.5 py-1 rounded-md">REC <span id="rec-timer">10</span>s</div>
       </div>
       <div class="p-4 space-y-2">
-        <p id="cam-error" class="hidden text-xs text-[#8a2e19] bg-[#f8dbd4] border-2 border-[#29332b] px-3 py-2 rounded-xl"></p>
-        <button id="start-rec-btn" class="w-full retro-btn btn-sage font-pixel text-xs py-3 rounded-xl">Start recording</button>
-        <button id="stop-rec-btn" class="hidden w-full retro-btn btn-clay font-pixel text-xs py-3 rounded-xl">Stop &amp; check</button>
+        <p id="cam-error" class="hidden text-xs text-[#991B1B] bg-[#FEE2E2] border-2 border-[#141414] px-3 py-2 rounded-xl"></p>
+        <button id="start-rec-btn" class="w-full neo-btn-lg bg-[#0E7C58] text-white py-3 text-sm font-bold">Start 10s recording</button>
+        <button id="stop-rec-btn" class="hidden w-full neo-btn-lg bg-[#E05D44] text-white py-3 text-sm font-bold">Stop &amp; verify</button>
       </div>
     </div>
   </div>
 
-  <div id="qr-modal" class="hidden fixed inset-0 bg-[#1f2620]/75 z-50 flex items-center justify-center p-4">
-    <div class="shell rounded-2xl w-full max-w-xs p-5 text-center space-y-4">
-      <div id="qr-print-area" class="border-[3px] border-dashed border-[#29332b] rounded-xl p-4 bg-[#fffdf4] space-y-2">
-        <p class="font-pixel text-[10px] tracking-widest text-[#5ba470]">POTPAL TAG</p>
-        <p id="qr-plant-name" class="font-pixel text-base truncate"></p>
-        <img id="qr-img" class="mx-auto w-44 h-44 rounded-lg border-2 border-[#29332b] bg-white p-1" alt="Plant QR code" />
-        <p class="font-pixel text-[9px] text-[#29332b]">SCAN TO WATER ME</p>
-        <p id="qr-hint" class="text-[10px] text-[#6e7769] break-all"></p>
+  <!-- Printable QR Tag Modal -->
+  <div id="qr-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
+    <div class="neo-box w-full max-w-xs p-5 text-center space-y-4">
+      <div id="qr-print-area" class="border-2 border-dashed border-[#141414] rounded-xl p-4 bg-[#FFFFFF] space-y-2">
+        <p class="font-pixel text-[10px] tracking-widest text-[#0E7C58]">POTPAL TAG</p>
+        <p id="qr-plant-name" class="font-pixel text-base truncate uppercase"></p>
+        <img id="qr-img" class="mx-auto w-44 h-44 rounded-lg border-2 border-[#141414] bg-white p-1" alt="Plant QR code" />
+        <p class="text-[11px] font-bold">SCAN TO WATER ME</p>
+        <p id="qr-hint" class="text-[10px] text-[#4A4843] break-all"></p>
       </div>
-      <div class="grid grid-cols-2 gap-2">
-        <button id="print-qr-btn" class="retro-btn btn-sage font-pixel text-[10px] py-2.5 rounded-xl">Print tag</button>
-        <button id="close-qr-btn" class="retro-btn btn-sand font-pixel text-[10px] py-2.5 rounded-xl">Close</button>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="print-qr-btn" class="neo-btn bg-[#0E7C58] text-white py-2 text-xs font-bold">Print tag</button>
+        <button id="close-qr-btn" class="neo-btn bg-[#EFECE4] py-2 text-xs font-bold">Close</button>
       </div>
     </div>
   </div>
 
   <script>
-    const state = { mode:'login', plant:null, devMode:false, stream:null, recorder:null, chunks:[], timerId:null, pollId:null, mimeType:'' };
+    const state = { mode:'login', plant:null, graveyardCount:0, devMode:false, stream:null, recorder:null, chunks:[], timerId:null, pollId:null, mimeType:'' };
     const $ = (id) => document.getElementById(id);
+
+    const TIP_ICONS = [
+      '<svg class="w-4 h-4 text-[#0E7C58] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>',
+      '<svg class="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>',
+      '<svg class="w-4 h-4 text-[#0E7C58] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 20A7 7 0 019.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path stroke-linecap="round" d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>'
+    ];
 
     function toast(msg, kind = 'ok') {
       const el = $('toast');
       el.textContent = msg;
-      el.className = 'mb-4 px-4 py-3 rounded-xl border-[2.5px] border-[#29332b] text-xs font-medium shadow-[3px_3px_0_#29332b] ' +
-        (kind === 'err' ? 'bg-[#f8dbd4] text-[#8a2e19]' : 'bg-[#d9eedc] text-[#244d31]');
+      el.className = 'px-4 py-3 rounded-xl border-2 border-[#141414] text-xs font-semibold shadow-[3px_3px_0_#141414] ' +
+        (kind === 'err' ? 'bg-[#FEE2E2] text-[#991B1B]' : 'bg-[#D1FAE5] text-[#065F46]');
       setTimeout(() => el.classList.add('hidden'), 4500);
     }
 
@@ -247,10 +308,10 @@
       return (!raw || raw.includes('auto-ID off')) ? 'Houseplant' : raw;
     }
 
-    function formatCountdown(sec) {
-      if (sec <= 0) return 'DUE NOW!';
+    function formatShortDur(sec) {
+      if (sec <= 0) return 'now';
       const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
-      return d > 0 ? `Due in ${d}d ${h}h` : h > 0 ? `Due in ${h}h ${m}m` : `Due in ${m}m`;
+      return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`;
     }
 
     async function api(url, opts = {}) {
@@ -268,10 +329,15 @@
       $('user-bar').classList.toggle('flex', name !== 'auth');
     }
 
+    function updateGraveyardCount(n) {
+      state.graveyardCount = Number(n || 0);
+      $('graveyard-tab-label').textContent = `GRAVEYARD (${state.graveyardCount})`;
+    }
+
     function switchTab(tab) {
       const home = tab === 'home';
-      $('nav-home').className = `retro-btn font-pixel text-xs py-2 rounded-xl ${home ? 'btn-sage' : 'btn-sand'}`;
-      $('nav-graveyard').className = `retro-btn font-pixel text-xs py-2 rounded-xl ${!home ? 'btn-sage' : 'btn-sand'}`;
+      $('nav-home').className = `py-2 rounded-[10px] text-xs font-bold tracking-wide ${home ? 'bg-[#141414] text-[#FAF8F2]' : 'text-[#4A4843]'}`;
+      $('nav-graveyard').className = `py-2 rounded-[10px] text-xs font-bold tracking-wide flex items-center justify-center gap-1.5 ${!home ? 'bg-[#141414] text-[#FAF8F2]' : 'text-[#4A4843]'}`;
       if (home) { $('graveyard-view').classList.add('hidden'); renderPlant(); }
       else { $('create-view').classList.add('hidden'); $('plant-view').classList.add('hidden'); $('graveyard-view').classList.remove('hidden'); loadGraveyard(); }
     }
@@ -284,58 +350,74 @@
 
       $('plant-img').src = p.photo_url;
       $('plant-title').textContent = p.name;
-      $('plant-species').textContent = `${cleanSpecies(p.species)} · every ${p.watering_interval_days}d`;
+      $('plant-species').textContent = `${cleanSpecies(p.species)} · every ${p.watering_interval_days}d · ${p.best_time_label}`;
+
+      const mood = $('mood-pill');
+      if (!p.overdue) {
+        mood.textContent = 'THRIVING';
+        mood.className = 'absolute top-2.5 left-2.5 neo-pill px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide bg-[#D1FAE5] text-[#065F46]';
+      } else if (p.hp > 40) {
+        mood.textContent = 'OVERDUE';
+        mood.className = 'absolute top-2.5 left-2.5 neo-pill px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide bg-[#FEF3C7] text-[#92400E] pulse-soft';
+      } else {
+        mood.textContent = 'CRITICAL';
+        mood.className = 'absolute top-2.5 left-2.5 neo-pill px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide bg-[#FEE2E2] text-[#991B1B] pulse-soft';
+      }
+
       $('streak-num').textContent = p.streak;
       const pill = $('streak-pill');
-      const outer = p.overdue ? '#8e948a' : '#ff6b2b';
-      const inner = p.overdue ? '#c3c7bf' : '#ffd24c';
-      pill.className = 'absolute top-2.5 right-2.5 flex items-center gap-1.5 font-pixel text-xs border-2 px-2.5 py-1 rounded-md shadow-[2px_2px_0_#29332b] ' +
-        (p.overdue ? 'bg-[#d9d8cf] text-[#585d54] border-[#585d54]' : 'bg-[#29332b] text-[#fffdf4] border-[#29332b]');
+      const outer = p.overdue ? '#6B7280' : '#FF6B2B';
+      const inner = p.overdue ? '#D1D5DB' : '#FFD24C';
+      pill.className = 'absolute top-2.5 right-2.5 neo-pill px-2.5 py-1 flex items-center gap-1.5 font-mono-num text-[11px] font-bold uppercase ' +
+        (p.overdue ? 'bg-[#E5E7EB] text-[#4B5563]' : 'bg-[#FFE8CC] text-[#141414]');
       ['fl-o1','fl-o2','fl-o3','fl-o4'].forEach((id) => $(id).setAttribute('fill', outer));
       ['fl-i1','fl-i2'].forEach((id) => $(id).setAttribute('fill', inner));
 
-      const mood = !p.overdue ? '^‿^ THRIVING' : p.hp > 40 ? '•_• OVERDUE!' : '×_× CRITICAL!';
-      $('mood-pill').textContent = mood;
-      $('mood-pill').classList.toggle('pulse-soft', p.overdue);
-
-      $('hp-label').textContent = p.overdue ? `HP ${p.hp}% · OVERDUE` : `HP 100%`;
-      $('time-left').textContent = p.overdue ? 'WATER NOW!' : formatCountdown(p.seconds_to_due);
+      $('hp-percent').textContent = `${p.hp}%`;
+      $('hp-state-note').textContent = p.overdue ? 'Water now!' : 'Healthy';
+      $('hp-state-note').className = `text-[13px] font-bold ${p.overdue ? 'text-[#B91C1C]' : 'text-[#0E7C58]'}`;
 
       const bar = $('hp-bar');
       bar.style.width = `${p.hp}%`;
-      bar.style.background = p.hp > 60 ? '#5ba470' : p.hp > 25 ? '#eab34a' : '#df7258';
+      bar.style.background = p.hp > 60 ? '#2EE573' : p.hp > 25 ? '#FACC15' : '#E05D44';
 
-      const dueStr = new Date(p.due_at).toLocaleString([], { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
-      $('schedule-hint').textContent = p.overdue
-        ? `Watering time passed (${dueStr}). Health drops over ${p.grace_hours}h.`
-        : `Scheduled for ${dueStr}. HP stays 100% until then.`;
+      const dueStr = new Date(p.due_at).toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false });
+      $('schedule-line').textContent = p.overdue
+        ? `Overdue since ${dueStr}`
+        : `Next water: ${formatShortDur(p.seconds_to_due)} (${dueStr})`;
+      $('schedule-line').className = `font-mono-num text-xs font-bold ${p.overdue ? 'text-[#B91C1C]' : 'text-[#4A4843]'}`;
 
-      $('best-time-text').textContent = `Best time: ${p.best_time_label}`;
-      $('care-tips-text').textContent = p.care_tips || 'Tap "Refresh AI tips" to let local AI inspect your plant and suggest personalized care advice.';
+      const tips = (p.care_tips_list && p.care_tips_list.length)
+        ? p.care_tips_list
+        : ['Update the photo to generate 3 tailored care tips for this plant.'];
+      $('care-tips-list').innerHTML = tips.map((t, i) => `
+        <li class="flex items-start gap-2.5">${TIP_ICONS[i % 3]}<span>${t}</span></li>
+      `).join('');
+
       $('dev-panel').classList.toggle('hidden', !state.devMode);
 
-      const banner = $('check-banner');
+      const cp = $('check-pill');
       clearTimeout(state.pollId);
       const chk = p.latest_check;
       if (!chk) {
-        banner.classList.add('hidden');
+        cp.classList.add('hidden');
       } else {
-        banner.classList.remove('hidden');
+        cp.classList.remove('hidden');
         const pending = chk.status === 'checking' || chk.status === 'processing';
         const passed = chk.status === 'approved' || chk.status === 'processed';
         if (pending) {
-          banner.className = 'border-2 border-[#29332b] rounded-xl px-3.5 py-2.5 text-xs bg-[#f9eed4] text-[#7a520b] pulse-soft';
-          banner.innerHTML = '<span class="font-pixel text-[10px]">CHECKING...</span> Verifying your watering clip now.';
+          cp.className = 'neo-pill px-2.5 py-0.5 text-[11px] font-bold bg-[#FEF3C7] text-[#92400E] pulse-soft shrink-0';
+          cp.textContent = 'Checking video...';
           state.pollId = setTimeout(async () => {
             try { const d = await api('/api/plants/active'); state.plant = d.plant; renderPlant(); } catch {}
           }, 2500);
         } else if (passed) {
-          banner.className = 'border-2 border-[#29332b] rounded-xl px-3.5 py-2.5 text-xs bg-[#d9eedc] text-[#244d31]';
-          banner.innerHTML = `<span class="font-pixel text-[10px]">PASSED</span> Last watering check approved.`;
+          cp.className = 'neo-pill px-2.5 py-0.5 text-[11px] font-bold bg-[#D1FAE5] text-[#065F46] shrink-0';
+          cp.textContent = '✓ Last check passed';
         } else {
-          const cleanReason = (chk.note || 'Check did not pass').replace(/\s*\(AI:.*?\)/, '');
-          banner.className = 'border-2 border-[#29332b] rounded-xl px-3.5 py-2.5 text-xs bg-[#f8dbd4] text-[#8a2e19]';
-          banner.innerHTML = `<span class="font-pixel text-[10px]">NOT PASSED</span> ${cleanReason}`;
+          cp.className = 'neo-pill px-2.5 py-0.5 text-[11px] font-bold bg-[#FEE2E2] text-[#991B1B] shrink-0';
+          cp.textContent = '✕ Not passed';
+          cp.title = chk.note || '';
         }
       }
     }
@@ -344,6 +426,7 @@
       const data = await api('/api/plants/active');
       state.plant = data.plant;
       state.devMode = !!data.dev_mode;
+      updateGraveyardCount(data.graveyard_count);
       if (data.just_died) toast(`${data.just_died.name} ran out of time and moved to the Graveyard.`, 'err');
       renderPlant();
       if (location.pathname.startsWith('/water/') && state.plant) openCamera();
@@ -351,31 +434,32 @@
 
     async function loadGraveyard() {
       const data = await api('/api/plants/graveyard');
+      updateGraveyardCount(data.plants.length);
       const list = $('graveyard-list');
       if (!data.plants.length) {
-        list.innerHTML = '<p class="font-pixel text-[10px] text-[#6e7769] py-6 text-center">EMPTY FOR NOW. KEEP WATERING!</p>';
+        list.innerHTML = '<p class="text-[13px] text-[#4A4843] py-6 text-center font-medium">No fallen plants yet. Keep watering!</p>';
         return;
       }
       list.innerHTML = data.plants.map((p) => `
-        <div class="flex items-center gap-3 p-3 rounded-xl border-2 border-[#29332b] bg-[#ebe5d2]">
-          <img src="${p.photo_url}" class="w-14 h-14 rounded-lg border-2 border-[#29332b] object-cover grayscale opacity-80" />
+        <div class="flex items-center gap-3 p-3 rounded-xl border-2 border-[#141414] bg-[#EFECE4]">
+          <img src="${p.photo_url}" class="w-14 h-14 rounded-lg border-2 border-[#141414] object-cover grayscale opacity-80" />
           <div class="flex-1 min-w-0">
-            <p class="font-pixel text-sm truncate">${p.name}</p>
-            <p class="text-[11px] text-[#5e695c] truncate">${cleanSpecies(p.species)}</p>
-            <p class="font-pixel text-[9px] text-[#5e695c] mt-1">RIP ${new Date(p.died_at).toLocaleDateString()} · ${p.days_alive}D · ${p.watering_count}X</p>
+            <p class="font-pixel text-sm truncate uppercase">${p.name}</p>
+            <p class="text-xs text-[#4A4843] truncate">${cleanSpecies(p.species)}</p>
+            <p class="font-mono-num text-[11px] text-[#4A4843] mt-0.5 font-bold">Died ${new Date(p.died_at).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' })} · ${p.days_alive}d · ${p.watering_count}x</p>
           </div>
         </div>`).join('');
     }
 
     $('tab-login').onclick = () => {
       state.mode = 'login'; $('auth-submit').textContent = 'Enter windowsill';
-      $('tab-login').className = 'flex-1 retro-btn btn-sage font-pixel text-xs py-2 rounded-xl';
-      $('tab-register').className = 'flex-1 retro-btn btn-sand font-pixel text-xs py-2 rounded-xl';
+      $('tab-login').className = 'py-2 text-xs font-bold rounded-lg bg-[#141414] text-[#FAF8F2]';
+      $('tab-register').className = 'py-2 text-xs font-bold rounded-lg text-[#4A4843]';
     };
     $('tab-register').onclick = () => {
       state.mode = 'register'; $('auth-submit').textContent = 'Create account';
-      $('tab-register').className = 'flex-1 retro-btn btn-sage font-pixel text-xs py-2 rounded-xl';
-      $('tab-login').className = 'flex-1 retro-btn btn-sand font-pixel text-xs py-2 rounded-xl';
+      $('tab-register').className = 'py-2 text-xs font-bold rounded-lg bg-[#141414] text-[#FAF8F2]';
+      $('tab-login').className = 'py-2 text-xs font-bold rounded-lg text-[#4A4843]';
     };
     $('auth-form').onsubmit = async (e) => {
       e.preventDefault();
@@ -393,7 +477,7 @@
 
     $('create-form').onsubmit = async (e) => {
       e.preventDefault();
-      const btn = $('create-btn'); btn.disabled = true; btn.textContent = 'Analyzing photo with AI...';
+      const btn = $('create-btn'); btn.disabled = true; btn.textContent = 'Analyzing photo...';
       try {
         const fd = new FormData();
         fd.append('name', $('plant-name').value.trim());
@@ -402,21 +486,25 @@
         if ($('plant-interval').value) fd.append('interval_days', $('plant-interval').value);
         const data = await api('/api/plants', { method:'POST', body:fd });
         state.plant = data.plant; renderPlant(); $('create-form').reset();
-        toast(`${data.plant.name} adopted! Best time: ${data.plant.best_time_label}.`);
+        toast(`${data.plant.name} adopted!`);
       } catch (err) { toast(err.message, 'err'); }
       finally { btn.disabled = false; btn.textContent = 'Analyze & adopt'; }
     };
 
-    $('analyze-btn').onclick = async () => {
-      const btn = $('analyze-btn'); btn.disabled = true; btn.textContent = 'Thinking...';
+    $('change-photo-btn').onclick = () => $('change-photo-input').click();
+    $('change-photo-input').onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const btn = $('change-photo-btn');
+      btn.disabled = true; btn.classList.add('pulse-soft');
       try {
         const fd = new FormData();
-        fd.append('tz_offset_min', String(new Date().getTimezoneOffset()));
-        const data = await api(`/api/plants/${state.plant.id}/analyze`, { method:'POST', body:fd });
+        fd.append('photo', file);
+        const data = await api(`/api/plants/${state.plant.id}/photo`, { method:'POST', body:fd });
         state.plant = data.plant; renderPlant();
-        toast('AI updated species, best watering time & care tips!');
+        toast('Photo updated & care tips refreshed!');
       } catch (err) { toast(err.message, 'err'); }
-      finally { btn.disabled = false; btn.textContent = 'Refresh AI tips'; }
+      finally { btn.disabled = false; btn.classList.remove('pulse-soft'); e.target.value = ''; }
     };
 
     $('interval-btn').onclick = async () => {
@@ -427,7 +515,7 @@
           method:'PATCH', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({ watering_interval_days:Number(val) })
         });
-        state.plant = data.plant; renderPlant(); toast('Timer updated.');
+        state.plant = data.plant; renderPlant(); toast('Schedule updated.');
       } catch (err) { toast(err.message, 'err'); }
     };
 
@@ -438,33 +526,15 @@
             method:'POST', headers:{'Content-Type':'application/json'},
             body: JSON.stringify({ hours:Number(btn.dataset.hours) })
           });
-          if (data.plant.status === 'dead') { toast(`${data.plant.name} moved to the Graveyard.`, 'err'); state.plant = null; }
-          else state.plant = data.plant;
+          if (data.plant.status === 'dead') {
+            toast(`${data.plant.name} moved to the Graveyard.`, 'err');
+            state.plant = null;
+            updateGraveyardCount(state.graveyardCount + 1);
+          } else state.plant = data.plant;
           renderPlant();
         } catch (err) { toast(err.message, 'err'); }
       };
     });
-
-    $('change-photo-btn').onclick = () => $('change-photo-input').click();
-    $('change-photo-input').onchange = async (e) => {
-      const file = e.target.files[0];
-      if (!file) return;
-      const btn = $('change-photo-btn');
-      btn.disabled = true; btn.textContent = 'AI...';
-      try {
-        const fd = new FormData();
-        fd.append('photo', file);
-        const data = await api(`/api/plants/${state.plant.id}/photo`, { method:'POST', body:fd });
-        state.plant = data.plant;
-        renderPlant();
-        toast('Photo updated & AI care tips refreshed!');
-      } catch (err) {
-        toast(err.message, 'err');
-      } finally {
-        btn.disabled = false; btn.textContent = 'Photo';
-        e.target.value = '';
-      }
-    };
 
     $('qr-btn').onclick = () => {
       $('qr-plant-name').textContent = state.plant.name;
@@ -487,7 +557,7 @@
       $('start-rec-btn').classList.remove('hidden');
       $('stop-rec-btn').classList.add('hidden');
       $('stop-rec-btn').disabled = false;
-      $('stop-rec-btn').textContent = 'Stop & check';
+      $('stop-rec-btn').textContent = 'Stop & verify';
       $('rec-badge').classList.add('hidden');
       try {
         state.stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' }, width:{ ideal:720 }, height:{ ideal:1280 } }, audio:true });
@@ -536,7 +606,7 @@
       } catch (err) {
         $('cam-error').textContent = err.message; $('cam-error').classList.remove('hidden');
       } finally {
-        $('stop-rec-btn').disabled = false; $('stop-rec-btn').textContent = 'Stop & check';
+        $('stop-rec-btn').disabled = false; $('stop-rec-btn').textContent = 'Stop & verify';
       }
     }
 
