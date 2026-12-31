@@ -374,6 +374,50 @@ async def refresh_ai_advice(
     return {"plant": compute_and_sync_plant(plant, db)}
 
 
+@app.post("/api/plants/{plant_id}/photo")
+async def update_plant_photo(
+    plant_id: int,
+    photo: UploadFile = File(...),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    plant = db.get(Plant, plant_id)
+    if not plant or plant.owner_id != user.id:
+        raise HTTPException(status_code=404, detail="Plant not found")
+    if compute_and_sync_plant(plant, db)["status"] == "dead":
+        raise HTTPException(status_code=400, detail="Plant is in the graveyard")
+
+    content_type = (photo.content_type or "").split(";")[0].strip().lower()
+    ext = ALLOWED_PHOTO_TYPES.get(content_type)
+    if not ext:
+        raise HTTPException(status_code=400, detail="Only JPG, PNG, or WebP photos are allowed")
+
+    raw = await photo.read()
+    if len(raw) == 0 or len(raw) > MAX_PHOTO_BYTES:
+        raise HTTPException(status_code=400, detail="Photo must be between 1 byte and 10 MB")
+
+    new_filename = f"{uuid.uuid4().hex}{ext}"
+    upload_bytes(f"photos/{new_filename}", raw, content_type)
+    old_filename = plant.photo_filename
+
+    ai = await analyze_plant_photo(raw)
+    plant.photo_filename = new_filename
+    plant.species = ai["species"]
+    plant.preferred_hour = ai["preferred_hour"]
+    plant.best_time_label = ai["best_time_label"]
+    plant.care_tips = ai["care_tips"]
+    db.commit()
+    db.refresh(plant)
+
+    if old_filename and old_filename != new_filename:
+        try:
+            delete_object(f"photos/{old_filename}")
+        except Exception:
+            pass
+
+    return {"plant": compute_and_sync_plant(plant, db)}
+
+
 @app.patch("/api/plants/{plant_id}/interval")
 def update_interval(
     plant_id: int,
