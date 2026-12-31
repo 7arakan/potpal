@@ -16,7 +16,7 @@ FONT_5X7 = {
     "M": ["#...#", "##.##", "#.#.#", "#...#", "#...#", "#...#", "#...#"],
     "N": ["#...#", "##..#", "#.#.#", "#..##", "#...#", "#...#", "#...#"],
     "O": [".###.", "#...#", "#...#", "#...#", "#...#", "#...#", ".###."],
-    "P": ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."],
+    "P": ["####.", "#...#", "#...#", "####.", "#....", "#....", "....#"],
     "Q": [".###.", "#...#", "#...#", "#...#", "#.#.#", "#..#.", ".##.#"],
     "R": ["####.", "#...#", "#...#", "####.", "#.#..", "#..#.", "#...#"],
     "S": [".####", "#....", "#....", ".###.", "....#", "....#", "####."],
@@ -45,6 +45,7 @@ FONT_5X7 = {
     "/": ["....#", "...#.", "...#.", "..#..", ".#...", ".#...", "#...."],
     " ": [".....", ".....", ".....", ".....", ".....", ".....", "....."],
 }
+FONT_5X7["P"] = ["####.", "#...#", "#...#", "####.", "#....", "#....", "#...."]
 
 
 def pixel_text(text: str, x: int, y: int, scale: int, color: str) -> str:
@@ -65,9 +66,7 @@ def pixel_text(text: str, x: int, y: int, scale: int, color: str) -> str:
 
 
 def text_width(text: str, scale: int) -> int:
-    if not text:
-        return 0
-    return (len(text) * 6 - 1) * scale
+    return 0 if not text else (len(text) * 6 - 1) * scale
 
 
 def draw_flame(x: int, y: int, scale: int, outer: str, inner: str) -> str:
@@ -94,29 +93,50 @@ def draw_flame(x: int, y: int, scale: int, outer: str, inner: str) -> str:
     return "".join(out)
 
 
-def draw_plant_sprite(x: int, y: int, dead: bool, overdue: bool) -> str:
-    # 20x20 pixel grid scaled by 4px -> 80x80 knitted patch
+def draw_window_scene(dead: bool, overdue: bool) -> str:
+    # Cozy 120x122 window frame at x=18, y=16
     if dead:
+        sky = '<rect x="18" y="16" width="120" height="122" rx="10" fill="url(#sky-dead)"/>'
+        stars = (
+            '<rect x="34" y="30" width="3" height="3" fill="#e2e8f0" opacity="0.8"/>'
+            '<rect x="112" y="28" width="3" height="3" fill="#e2e8f0" opacity="0.7"/>'
+            '<rect x="94" y="42" width="2" height="2" fill="#e2e8f0" opacity="0.6"/>'
+        )
         grid = [
-            "....................",
-            "......SSSSSSSS......",
-            "....SSLLLLLLLLSS....",
-            "...SLLLLLLLLLLLLS...",
-            "...SLSSLLSSLLSSLS...",
-            "...SLSSLLSSLLSSLS...",
-            "...SLLLLLLLLLLLLS...",
-            "...SLSSLLLLLLSSLS...",
-            "...SLLLLLLLLLLLLS...",
-            "...SLLLLLLLLLLLLS...",
-            "...SLLLLLLLLLLLLS...",
-            "...SLLLLLLLLLLLLS...",
-            "..SSSSSSSSSSSSSSSS..",
-            ".SDDDDDDDDDDDDDDDDS.",
+            "......SSSSSS......",
+            "....SSLLLLLLSS....",
+            "...SLLLLLLLLLLS...",
+            "...SLSSLLLLSSLS...",
+            "...SLLLLLLLLLLS...",
+            "...SLSSLLLLSSLS...",
+            "...SLLLLLLLLLLS...",
+            "...SLLLLLLLLLLS...",
+            "...SLLLLLLLLLLS...",
+            "..SSSSSSSSSSSSSS..",
         ]
-        palette = {"S": "#484d46", "L": "#9da39a", "D": "#6d736b"}
-        drop = ""
-        oy = 20
+        pal = {"S": "#495057", "L": "#adb5bd"}
+        ox, oy = 42, 72
+        extra = stars
     else:
+        sky_id = "sky-overdue" if overdue else "sky-good"
+        sky = f'<rect x="18" y="16" width="120" height="122" rx="10" fill="url(#{sky_id})"/>'
+        if overdue:
+            extra = '<circle cx="110" cy="36" r="9" fill="#f4a261" opacity="0.9"/>'
+            pal = {"G": "#748248", "L": "#a5b56e", "D": "#4e3429", "T": "#b85d47", "P": "#cf6f57", "E": "#222621", "M": "#222621"}
+        else:
+            extra = (
+                '<circle cx="108" cy="36" r="9" fill="#ffd166"/>'
+                '<g opacity="0.9">'
+                '<rect x="30" y="28" width="22" height="6" rx="3" fill="#ffffff"/>'
+                '<rect x="35" y="24" width="12" height="6" rx="3" fill="#ffffff"/>'
+                '<animateTransform attributeName="transform" type="translate" values="0 0; 8 0; 0 0" dur="6s" repeatCount="indefinite"/>'
+                '</g>'
+                '<rect x="102" y="54" width="4" height="7" rx="2" fill="#4ea8de">'
+                '<animate attributeName="y" values="50;64;50" dur="1.7s" repeatCount="indefinite"/>'
+                '<animate attributeName="opacity" values="1;0.3;1" dur="1.7s" repeatCount="indefinite"/>'
+                '</rect>'
+            )
+            pal = {"G": "#2f7a4d", "L": "#6ee08d", "D": "#4e3429", "T": "#cc5a3f", "P": "#e7775b", "E": "#1c241d", "M": "#1c241d"}
         grid = [
             ".........GG.........",
             "..GGG...GLLG...GGG..",
@@ -134,138 +154,121 @@ def draw_plant_sprite(x: int, y: int, dead: bool, overdue: bool) -> str:
             ".....PPPPPPPPPP.....",
             ".....PPPMMMMPPP.....",
             ".....PPPPPPPPPP.....",
-            "......PPPPPPPP......",
         ]
-        if overdue:
-            palette = {
-                "G": "#6d7a52", "L": "#94a36d", "D": "#4a3328",
-                "T": "#b55d47", "P": "#c96e57", "E": "#20241e", "M": "#20241e",
-            }
-            drop = ""
-        else:
-            palette = {
-                "G": "#3c7a4e", "L": "#75c987", "D": "#4e3429",
-                "T": "#c95b42", "P": "#e5785d", "E": "#1e241f", "M": "#1e241f",
-            }
-            drop = (
-                '<rect x="{dx}" y="{dy}" width="4" height="8" fill="#6cc4ff">'
-                '<animate attributeName="y" values="{dy};{dy2};{dy}" dur="1.6s" repeatCount="indefinite"/>'
-                '</rect>'
-            ).format(dx=x + 68, dy=y + 20, dy2=y + 34)
-        oy = 8
+        ox, oy = 38, 48
 
     rects = []
-    s = 4
     for r, row in enumerate(grid):
         for c, ch in enumerate(row):
-            col = palette.get(ch)
+            col = pal.get(ch)
             if col:
-                rects.append(f'<rect x="{x + c * s}" y="{y + oy + r * s}" width="{s}" height="{s}" fill="{col}"/>')
-    return "".join(rects) + drop
+                rects.append(f'<rect x="{ox + c * 4}" y="{oy + r * 4}" width="4" height="4" fill="{col}"/>')
+
+    sill = (
+        '<rect x="18" y="112" width="120" height="8" fill="#8b5e3c"/>'
+        '<rect x="18" y="120" width="120" height="18" rx="0" fill="#6f472b"/>'
+    )
+    frame = '<rect x="18" y="16" width="120" height="122" rx="10" fill="none" stroke="#456450" stroke-width="2.5"/>'
+    return f'{sky}{extra}{sill}<g>{"".join(rects)}</g>{frame}'
 
 
 def render_plant_svg(d: dict | None) -> str:
     if not d:
-        body = pixel_text("POTPAL: NO PLANT YET", 44, 64, 3, "#f4eedb")
+        msg = pixel_text("POTPAL: NO PLANT YET", 40, 66, 3, "#e9f5db")
         return (
-            '<svg xmlns="http://www.w3.org/2000/svg" width="560" height="152" viewBox="0 0 560 152">'
-            '<rect x="24" y="8" width="528" height="136" rx="8" fill="#2c3e32"/>'
-            f'{body}</svg>'
+            '<svg xmlns="http://www.w3.org/2000/svg" width="560" height="154" viewBox="0 0 560 154">'
+            '<rect x="4" y="4" width="550" height="144" rx="14" fill="url(#card-bg)" stroke="#3e5c49" stroke-width="2.5"/>'
+            '<defs><linearGradient id="card-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#17241c"/><stop offset="100%" stop-color="#22352a"/></linearGradient></defs>'
+            f'{msg}</svg>'
         )
 
     dead = d["status"] == "dead"
     overdue = d["overdue"]
     hp = max(0, min(100, int(d["hp"])))
     streak = int(d["streak"])
-    name = d["name"][:12]
+    name = d["name"][:14]
+    title_scale = 4 if len(name) <= 9 else 3
 
     if dead:
-        status_str = f"RIP {d['days_alive']}D"
-        bar_col = "#8c9289"
-        fl_o, fl_i = "#8c9289", "#c0c5bd"
-        accent = "#d4735a"
+        status_str = f"GRAVEYARD - {d['days_alive']}D"
+        status_col = "#adb5bd"
+        bar_col = "#868e96"
+        fl_o, fl_i = "#868e96", "#ced4da"
+        dot_col = "#adb5bd"
     elif overdue:
         status_str = "WATER NOW!"
-        bar_col = "#eab34a" if hp > 25 else "#e5785d"
-        fl_o, fl_i = "#8c9289", "#c0c5bd"
-        accent = "#e5785d"
+        status_col = "#ff8570"
+        bar_col = "#f2b84b" if hp > 25 else "#ff7b6b"
+        fl_o, fl_i = "#868e96", "#ced4da"
+        dot_col = "#ff8570"
     else:
         sec = int(d["seconds_to_due"])
         days, hrs = sec // 86400, (sec % 86400) // 3600
-        status_str = f"DUE {days}D {hrs}H" if days > 0 else f"DUE {hrs}H"
-        bar_col = "#75c987"
+        status_str = f"DUE IN {days}D {hrs}H" if days > 0 else f"DUE IN {hrs}H"
+        status_col = "#7ae582"
+        bar_col = "#5cd17a"
         fl_o, fl_i = "#ff782e", "#ffd954"
-        accent = "#75c987"
+        dot_col = "#5cd17a"
 
-    # Left yarn fringes
-    fringes = []
-    fr_cols = ["#4b6953", "#e5785d", "#f4eedb", "#75c987"]
-    for i in range(16):
-        fy = 12 + i * 8
-        fw = 16 if i % 2 == 0 else 13
-        fx = 24 - fw
-        fringes.append(f'<rect x="{fx}" y="{fy}" width="{fw}" height="4" rx="2" fill="{fr_cols[i % 4]}"/>')
+    scene = draw_window_scene(dead=dead, overdue=overdue)
 
-    # Top Fair Isle diamond/leaf knitted strip
-    border = []
-    for bx in range(32, 540, 16):
-        border.append(f'<rect x="{bx}" y="14" width="4" height="4" fill="#e5785d"/>')
-        border.append(f'<rect x="{bx + 4}" y="10" width="4" height="4" fill="#f4eedb"/>')
-        border.append(f'<rect x="{bx + 4}" y="18" width="4" height="4" fill="#f4eedb"/>')
-        border.append(f'<rect x="{bx + 8}" y="14" width="4" height="4" fill="#75c987"/>')
+    # Title
+    title_y = 24 if title_scale == 4 else 28
+    title_px = pixel_text(name, 156, title_y, title_scale, "#f4f8ef")
 
-    # Plant vignette patch on left
-    patch_bg = '<rect x="34" y="28" width="96" height="100" rx="4" fill="#213026"/>'
-    plant_art = draw_plant_sprite(42, 34, dead=dead, overdue=overdue)
+    # Streak Flame Badge (top right)
+    s_str = str(streak)
+    badge_w = 36 + text_width(s_str, 3) + 12
+    badge_x = 536 - badge_w
+    flame_svg = draw_flame(badge_x + 9, 24, 2, fl_o, fl_i)
+    streak_px = pixel_text(s_str, badge_x + 36, 26, 3, "#f4f8ef")
 
-    # Title + Flame streak badge (top-right)
-    title_px = pixel_text(name, 146, 36, 4, "#f7f1de")
-    streak_str = str(streak)
-    badge_w = 34 + text_width(streak_str, 3) + 12
-    badge_x = 534 - badge_w
-    flame_svg = draw_flame(badge_x + 8, 32, 2, fl_o, fl_i)
-    streak_px = pixel_text(streak_str, badge_x + 34, 34, 3, "#f7f1de")
-
-    # Status + HP% row
-    status_px = pixel_text(status_str, 146, 76, 2, accent)
+    # Status + HP%
+    status_px = pixel_text(status_str, 156, 68, 2, status_col)
     hp_str = f"HP {hp}%"
-    hp_w = text_width(hp_str, 2)
-    hp_px = pixel_text(hp_str, 534 - hp_w, 76, 2, "#f4eedb")
+    hp_px = pixel_text(hp_str, 536 - text_width(hp_str, 2), 68, 2, "#e9f5db")
 
-    # Knitted progress bar (fixed 100% math!)
-    bar_x, bar_y, bar_w, bar_h = 146, 100, 388, 16
-    fill_w = round(bar_w * hp / 100)
-    needle_x = bar_x + max(4, min(bar_w - 4, fill_w))
-    needle = (
-        f'<rect x="{needle_x}" y="{bar_y - 10}" width="3" height="{bar_h + 20}" rx="1.5" fill="#d9dfe6"/>'
-        f'<circle cx="{needle_x + 1.5}" cy="{bar_y - 12}" r="4" fill="#e5785d"/>'
-    )
+    # Full-width HP bar (100% fills edge-to-edge cleanly!)
+    bar_x, bar_y, bar_w, bar_h = 156, 92, 380, 18
+    inner_max = bar_w - 4
+    fill_w = round(inner_max * hp / 100)
+    fill_rect = f'<rect x="{bar_x + 2}" y="{bar_y + 2}" width="{fill_w}" height="{bar_h - 4}" rx="4" fill="{bar_col}"/>' if fill_w > 0 else ""
 
-    # Subtle bottom knit line
-    sub_px = pixel_text(f"POTPAL - BEST {d['best_time_label'][:14]}", 146, 126, 1, "#9fb5a4")
+    # Bottom footer
+    sub_px = pixel_text(f"POTPAL - BEST {d['best_time_label'][:16]}", 168, 124, 1, "#90ad9b")
 
-    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="560" height="152" viewBox="0 0 560 152">
+    return f"""<svg xmlns="http://www.w3.org/2000/svg" width="560" height="154" viewBox="0 0 560 154">
   <defs>
-    <pattern id="knit" width="4" height="4" patternUnits="userSpaceOnUse">
-      <path d="M0 1 L2 3 L4 1" fill="none" stroke="#131c16" stroke-width="0.9" stroke-opacity="0.34"/>
-      <path d="M0 3 L2 1 L4 3" fill="none" stroke="#ffffff" stroke-width="0.6" stroke-opacity="0.09"/>
-    </pattern>
+    <linearGradient id="card-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#17241c"/>
+      <stop offset="100%" stop-color="#22362a"/>
+    </linearGradient>
+    <linearGradient id="sky-good" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#7ec8e3"/>
+      <stop offset="100%" stop-color="#d8f3dc"/>
+    </linearGradient>
+    <linearGradient id="sky-overdue" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#c97a5b"/>
+      <stop offset="100%" stop-color="#f2cc8f"/>
+    </linearGradient>
+    <linearGradient id="sky-dead" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#161b2e"/>
+      <stop offset="100%" stop-color="#354663"/>
+    </linearGradient>
   </defs>
-  {"".join(fringes)}
-  <rect x="24" y="8" width="526" height="136" rx="6" fill="#2c3e32"/>
-  <rect x="24" y="132" width="526" height="12" fill="#233228"/>
-  {"".join(border)}
-  {patch_bg}
-  {plant_art}
+  <rect x="7" y="7" width="548" height="142" rx="14" fill="#0c1410" opacity="0.45"/>
+  <rect x="3" y="3" width="548" height="142" rx="14" fill="url(#card-bg)" stroke="#456450" stroke-width="2.5"/>
+  {scene}
   {title_px}
-  <rect x="{badge_x}" y="28" width="{badge_w}" height="32" rx="4" fill="#1e2b22"/>
+  <rect x="{badge_x}" y="20" width="{badge_w}" height="32" rx="8" fill="#111b15" stroke="#456450" stroke-width="2"/>
   {flame_svg}
   {streak_px}
   {status_px}
   {hp_px}
-  <rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" rx="2" fill="#1e2b22"/>
-  <rect x="{bar_x}" y="{bar_y}" width="{fill_w}" height="{bar_h}" rx="2" fill="{bar_col}"/>
+  <rect x="{bar_x}" y="{bar_y}" width="{bar_w}" height="{bar_h}" rx="6" fill="#0e1712" stroke="#456450" stroke-width="2"/>
+  {fill_rect}
+  <circle cx="159" cy="127" r="3.5" fill="{dot_col}">
+    <animate attributeName="opacity" values="1;0.35;1" dur="2s" repeatCount="indefinite"/>
+  </circle>
   {sub_px}
-  <rect x="24" y="8" width="526" height="136" rx="6" fill="url(#knit)" pointer-events="none"/>
-  {needle}
 </svg>"""
