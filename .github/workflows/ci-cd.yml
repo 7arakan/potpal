@@ -1,0 +1,43 @@
+name: CI/CD
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: plant-deploy
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Check Python syntax
+        run: python -m compileall -q backend/app
+
+      - name: Check Grafana dashboard JSON
+        run: python -m json.tool monitoring/grafana/provisioning/dashboards/plant-ops.json > /dev/null
+
+      - name: Validate Docker Compose
+        run: cp .env.example .env && docker compose config -q
+
+  deploy:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+    steps:
+      - name: Deploy on home server
+        run: |
+          cd "$HOME/plant"
+          git pull --ff-only origin main
+          docker compose up -d --build backend worker
+          docker compose restart nginx
+          sleep 4
+          curl -fsS http://127.0.0.1:8080/api/health
