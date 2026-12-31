@@ -1,4 +1,3 @@
-import html
 import io
 import json
 import os
@@ -29,7 +28,6 @@ from .auth import (
 from .models import Base, Plant, User, WateringLog, utcnow
 from .plant_id import analyze_plant_photo
 from .storage import delete_object, ensure_bucket, get_object, upload_bytes
-from .widget import build_pixel_art, render_plant_svg
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://plant:plant_dev_password@db:5432/plant")
 REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
@@ -71,7 +69,6 @@ def apply_schema_updates():
         "ALTER TABLE plants ADD COLUMN IF NOT EXISTS best_time_label VARCHAR(60) DEFAULT 'Morning (09:00)'",
         "ALTER TABLE plants ADD COLUMN IF NOT EXISTS tz_offset_min INTEGER DEFAULT 0",
         "ALTER TABLE plants ADD COLUMN IF NOT EXISTS care_tips TEXT DEFAULT ''",
-        "ALTER TABLE plants ADD COLUMN IF NOT EXISTS pixel_art TEXT DEFAULT ''",
     ]
     with engine.begin() as conn:
         for s in stmts:
@@ -338,7 +335,6 @@ async def create_plant(
         best_time_label=ai["best_time_label"],
         tz_offset_min=max(-840, min(840, int(tz_offset_min))),
         care_tips=ai["care_tips"],
-        pixel_art=build_pixel_art(raw),
         status="alive",
         last_watered_at=utcnow(),
     )
@@ -373,7 +369,6 @@ async def refresh_ai_advice(
     plant.best_time_label = ai["best_time_label"]
     plant.tz_offset_min = max(-840, min(840, int(tz_offset_min)))
     plant.care_tips = ai["care_tips"]
-    plant.pixel_art = build_pixel_art(raw)
     db.commit()
     db.refresh(plant)
     return {"plant": compute_and_sync_plant(plant, db)}
@@ -411,7 +406,6 @@ async def update_plant_photo(
     plant.preferred_hour = ai["preferred_hour"]
     plant.best_time_label = ai["best_time_label"]
     plant.care_tips = ai["care_tips"]
-    plant.pixel_art = build_pixel_art(raw)
     db.commit()
     db.refresh(plant)
 
@@ -537,31 +531,6 @@ def serve_media(
     except ClientError:
         raise HTTPException(status_code=404, detail="Photo missing in S3")
     return StreamingResponse(obj["Body"].iter_chunks(chunk_size=65536), media_type=obj.get("ContentType", "image/jpeg"))
-
-
-@app.get("/api/widget/{username}.svg")
-def plant_widget_svg(username: str, db: Session = Depends(get_db)):
-    uname = username.lower().strip()
-    user = db.scalar(select(User).where(User.username == uname))
-    plant = None
-    if user:
-        plant = db.scalar(
-            select(Plant).where(Plant.owner_id == user.id, Plant.status == "alive").order_by(Plant.created_at.desc())
-        )
-        if not plant:
-            plant = db.scalar(
-                select(Plant).where(Plant.owner_id == user.id, Plant.status == "dead").order_by(Plant.died_at.desc())
-            )
-    if plant and not plant.pixel_art:
-        try:
-            raw = get_object(f"photos/{plant.photo_filename}")["Body"].read()
-            plant.pixel_art = build_pixel_art(raw)
-            db.commit()
-        except Exception:
-            pass
-    data = compute_and_sync_plant(plant, db) if plant else None
-    svg = render_plant_svg(data, plant.pixel_art if plant else "")
-    return Response(content=svg, media_type="image/svg+xml", headers={"Cache-Control": "no-cache, max-age=60"})
 
 
 @app.get("/")
