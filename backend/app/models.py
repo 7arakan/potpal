@@ -35,6 +35,7 @@ class Plant(Base):
     best_time_label: Mapped[str] = mapped_column(String(60), default="Morning (09:00)")
     tz_offset_min: Mapped[int] = mapped_column(Integer, default=0)
     care_tips: Mapped[str] = mapped_column(Text, default="")
+    pixel_art: Mapped[str] = mapped_column(Text, default="")
     status: Mapped[str] = mapped_column(String(16), default="alive", index=True)
     streak: Mapped[int] = mapped_column(Integer, default=0)
 

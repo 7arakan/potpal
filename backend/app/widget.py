@@ -1,4 +1,91 @@
 import re
+import io
+import json
+from PIL import Image, ImageEnhance, ImageOps
+
+
+def build_pixel_art(image_bytes: bytes, size: int = 30, colors: int = 16) -> str:
+    img = Image.open(io.BytesIO(image_bytes))
+    img = ImageOps.exif_transpose(img).convert("RGB")
+    img = ImageOps.fit(img, (size * 4, size * 4), method=Image.Resampling.LANCZOS)
+    img = ImageEnhance.Color(img).enhance(1.25)
+    img = ImageEnhance.Contrast(img).enhance(1.12)
+    small = img.resize((size, size), resample=Image.Resampling.BOX)
+    q = small.quantize(colors=colors, method=Image.Quantize.MEDIANCUT)
+    raw_pal = q.getpalette() or []
+    pal = []
+    for i in range(0, min(len(raw_pal), colors * 3) - 2, 3):
+        pal.append(f"#{raw_pal[i]:02x}{raw_pal[i+1]:02x}{raw_pal[i+2]:02x}")
+    if not pal:
+        pal = ["#5ba470"]
+    px = [min(int(v), len(pal) - 1) for v in q.getdata()]
+    return json.dumps({"s": size, "pal": pal, "px": px}, separators=(",", ":"))
+
+
+def _tint_hex(hx: str, dead: bool, overdue: bool) -> str:
+    r, g, b = int(hx[1:3], 16), int(hx[3:5], 16), int(hx[5:7], 16)
+    if dead:
+        lum = int(0.299 * r + 0.587 * g + 0.114 * b)
+        lum = max(20, int(lum * 0.85))
+        return f"#{lum:02x}{lum:02x}{lum:02x}"
+    if overdue:
+        lum = int(0.299 * r + 0.587 * g + 0.114 * b)
+        r = int(r * 0.6 + lum * 0.4)
+        g = int(g * 0.58 + lum * 0.42)
+        b = int(b * 0.5 + lum * 0.5)
+        return f"#{r:02x}{g:02x}{b:02x}"
+    return hx
+
+
+def render_photo_portrait(pixel_art_json: str, dead: bool, overdue: bool) -> str | None:
+    if not pixel_art_json:
+        return None
+    try:
+        art = json.loads(pixel_art_json)
+        s = int(art["s"])
+        pal = [_tint_hex(c, dead, overdue) for c in art["pal"]]
+        px = art["px"]
+        if len(px) != s * s:
+            return None
+    except Exception:
+        return None
+
+    cell = 120 // s
+    ox, oy = 18, 16
+    rects = []
+    for r in range(s):
+        c = 0
+        row_off = r * s
+        while c < s:
+            idx = px[row_off + c]
+            span = 1
+            while c + span < s and px[row_off + c + span] == idx:
+                span += 1
+            rects.append(
+                f'<rect x="{ox + c * cell}" y="{oy + r * cell}" '
+                f'width="{span * cell}" height="{cell}" fill="{pal[idx]}"/>'
+            )
+            c += span
+
+    overlay = ""
+    if dead:
+        overlay = (
+            '<rect x="52" y="106" width="52" height="20" rx="4" fill="#17241c" opacity="0.88"/>'
+            + pixel_text("RIP", 61, 109, 2, "#e9ecef")
+        )
+    elif not overdue:
+        overlay = (
+            '<rect x="122" y="24" width="6" height="9" rx="2" fill="#6cc4ff" opacity="0.9">'
+            '<animate attributeName="y" values="22;30;22" dur="1.8s" repeatCount="indefinite"/>'
+            '</rect>'
+        )
+
+    return (
+        f'<g clip-path="url(#pot-clip)">{"".join(rects)}</g>'
+        f'{overlay}'
+        '<rect x="18" y="16" width="120" height="122" rx="10" fill="none" stroke="#456450" stroke-width="2.5"/>'
+    )
+
 
 FONT_5X7 = {
     "A": [".###.", "#...#", "#...#", "#####", "#...#", "#...#", "#...#"],
@@ -172,7 +259,7 @@ def draw_window_scene(dead: bool, overdue: bool) -> str:
     return f'{sky}{extra}{sill}<g>{"".join(rects)}</g>{frame}'
 
 
-def render_plant_svg(d: dict | None) -> str:
+def render_plant_svg(d: dict | None, pixel_art_json: str = "") -> str:
     if not d:
         msg = pixel_text("POTPAL: NO PLANT YET", 40, 66, 3, "#e9f5db")
         return (
@@ -210,7 +297,7 @@ def render_plant_svg(d: dict | None) -> str:
         fl_o, fl_i = "#ff782e", "#ffd954"
         dot_col = "#5cd17a"
 
-    scene = draw_window_scene(dead=dead, overdue=overdue)
+    scene = render_photo_portrait(pixel_art_json, dead=dead, overdue=overdue) or draw_window_scene(dead=dead, overdue=overdue)
 
     # Title
     title_y = 24 if title_scale == 4 else 28
@@ -239,6 +326,7 @@ def render_plant_svg(d: dict | None) -> str:
 
     return f"""<svg xmlns="http://www.w3.org/2000/svg" width="560" height="154" viewBox="0 0 560 154">
   <defs>
+    <clipPath id="pot-clip"><rect x="18" y="16" width="120" height="122" rx="10"/></clipPath>
     <linearGradient id="card-bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0%" stop-color="#17241c"/>
       <stop offset="100%" stop-color="#22362a"/>
