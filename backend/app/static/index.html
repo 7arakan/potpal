@@ -23,7 +23,6 @@
     .btn-clay { background:var(--clay); color:#fff; }
     .retro-input { border:2.5px solid var(--ink); background:#fff; box-shadow:inset 2px 2px 0 rgba(41,51,43,.08); }
     .retro-input:focus { outline:none; background:#fcfff5; box-shadow:3px 3px 0 var(--sage); }
-    .hp-seg { border:2px solid var(--ink); height:20px; }
     @keyframes bob { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-2px)} }
     .mascot { animation:bob 2.4s steps(2,end) infinite; }
     @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.55} }
@@ -63,12 +62,12 @@
 
     <section id="auth-view" class="hidden shell rounded-2xl p-6 space-y-5">
       <div class="space-y-2">
-        <span class="inline-block font-pixel text-[10px] bg-[#f2c14e] border-2 border-[#29332b] px-2.5 py-1 rounded-md">V0.3 · HOME-HOSTED</span>
+        <span class="inline-block font-pixel text-[10px] bg-[#f2c14e] border-2 border-[#29332b] px-2.5 py-1 rounded-md">V0.4 · HARDCORE MODE</span>
         <h2 class="font-pixel text-lg leading-snug">Keep your real plant alive</h2>
-        <p class="text-sm text-[#535e51]">Scan the pot QR tag and record a 10s live watering video. Local AI verifies it and deletes the clip immediately.</p>
+        <p class="text-sm text-[#535e51]">AI inspects your plant, picks the best watering time, and verifies a 10s live watering video.</p>
         <div class="flex flex-wrap gap-1.5 pt-1">
-          <span class="font-pixel text-[9px] bg-[#e3f1e5] border-2 border-[#29332b] px-2 py-0.5 rounded">10S LIVE PROOF</span>
-          <span class="font-pixel text-[9px] bg-[#f9eed4] border-2 border-[#29332b] px-2 py-0.5 rounded">LOCAL AI CHECK</span>
+          <span class="font-pixel text-[9px] bg-[#e3f1e5] border-2 border-[#29332b] px-2 py-0.5 rounded">NO PAUSE</span>
+          <span class="font-pixel text-[9px] bg-[#f9eed4] border-2 border-[#29332b] px-2 py-0.5 rounded">AI CARE TIPS</span>
           <span class="font-pixel text-[9px] bg-[#f4dfd9] border-2 border-[#29332b] px-2 py-0.5 rounded">VIDEO DELETED</span>
         </div>
       </div>
@@ -97,7 +96,7 @@
 
       <div id="create-view" class="hidden shell rounded-2xl p-6">
         <h2 class="font-pixel text-base mb-1">Adopt a plant</h2>
-        <p class="text-xs text-[#5e695c] mb-4">1. Photo → 2. Print QR pot tag → 3. Water on time or it moves to the Graveyard.</p>
+        <p class="text-xs text-[#5e695c] mb-4">AI detects species, picks the best watering time &amp; gives care tips.</p>
         <form id="create-form" class="space-y-4">
           <div>
             <label class="font-pixel text-[10px] text-[#4e594c]">Nickname</label>
@@ -108,10 +107,10 @@
             <input id="plant-photo" type="file" accept="image/jpeg,image/png,image/webp" required class="w-full mt-1 text-xs file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-2 file:border-[#29332b] file:bg-[#ebe5d2] file:font-pixel file:text-[10px]" />
           </div>
           <div>
-            <label class="font-pixel text-[10px] text-[#4e594c]">Days between watering (1–30)</label>
-            <input id="plant-interval" type="number" min="1" max="30" placeholder="Default: 5" class="w-full mt-1 px-3 py-2.5 rounded-xl retro-input text-sm" />
+            <label class="font-pixel text-[10px] text-[#4e594c]">Custom days between watering (optional)</label>
+            <input id="plant-interval" type="number" min="1" max="30" placeholder="Let AI decide" class="w-full mt-1 px-3 py-2.5 rounded-xl retro-input text-sm" />
           </div>
-          <button type="submit" id="create-btn" class="w-full retro-btn btn-sage font-pixel text-xs py-3 rounded-xl">Start game</button>
+          <button type="submit" id="create-btn" class="w-full retro-btn btn-sage font-pixel text-xs py-3 rounded-xl">Analyze &amp; adopt</button>
         </form>
       </div>
 
@@ -119,10 +118,7 @@
         <div class="shell rounded-2xl p-4 space-y-4">
           <div class="relative rounded-xl border-[3px] border-[#29332b] overflow-hidden bg-[#dfe3d0] aspect-[4/3]">
             <img id="plant-img" alt="Your plant" class="w-full h-full object-cover" />
-            <div class="absolute top-2.5 left-2.5 flex flex-col gap-1.5 items-start">
-              <span id="mood-pill" class="font-pixel text-[10px] bg-[#fffdf4] border-2 border-[#29332b] px-2.5 py-0.5 rounded-md shadow-[2px_2px_0_#29332b]"></span>
-              <span id="vacation-pill" class="hidden font-pixel text-[10px] bg-[#f2c14e] border-2 border-[#29332b] px-2.5 py-0.5 rounded-md shadow-[2px_2px_0_#29332b]">zZz PAUSED</span>
-            </div>
+            <span id="mood-pill" class="absolute top-2.5 left-2.5 font-pixel text-[10px] bg-[#fffdf4] border-2 border-[#29332b] px-2.5 py-0.5 rounded-md shadow-[2px_2px_0_#29332b]"></span>
             <span id="streak-pill" class="absolute top-2.5 right-2.5 font-pixel text-[10px] bg-[#29332b] text-[#fffdf4] px-2.5 py-1 rounded-md"></span>
           </div>
 
@@ -134,19 +130,34 @@
             <button id="qr-btn" class="retro-btn btn-sand font-pixel text-[10px] px-3 py-2 rounded-xl shrink-0">QR TAG</button>
           </div>
 
+          <!-- Solid HP Bar -->
           <div class="bg-[#f4f0e1] border-2 border-[#29332b] rounded-xl p-3 space-y-2">
             <div class="flex justify-between items-center gap-2">
               <span id="hp-label" class="font-pixel text-xs font-bold">HP 100%</span>
               <span id="time-left" class="font-pixel text-[10px] text-[#5e695c]"></span>
             </div>
-            <div id="hp-segments" class="grid grid-cols-10 gap-1"></div>
+            <div class="w-full h-5 bg-[#e7e1cf] border-2 border-[#29332b] rounded-md overflow-hidden">
+              <div id="hp-bar" class="h-full transition-all duration-500"></div>
+            </div>
+            <p id="schedule-hint" class="text-[11px] text-[#5e695c]"></p>
           </div>
 
-          <button id="open-cam-btn" class="w-full retro-btn btn-sage font-pixel text-xs py-3.5 rounded-xl">Water now · 10s video</button>
+          <!-- Latest Verification Status (no raw logs) -->
+          <div id="check-banner" class="hidden border-2 border-[#29332b] rounded-xl px-3.5 py-2.5 text-xs"></div>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button id="vacation-btn" class="retro-btn btn-sand font-pixel text-[10px] py-2.5 rounded-xl"></button>
-            <button id="interval-btn" class="retro-btn btn-sand font-pixel text-[10px] py-2.5 rounded-xl">Edit timer</button>
+          <div class="flex gap-2">
+            <button id="open-cam-btn" class="flex-1 retro-btn btn-sage font-pixel text-xs py-3.5 rounded-xl">Water now · 10s video</button>
+            <button id="interval-btn" class="retro-btn btn-sand font-pixel text-[10px] px-3.5 rounded-xl">Timer</button>
+          </div>
+
+          <!-- AI Care Tips -->
+          <div class="border-2 border-[#29332b] bg-[#f7f4e8] rounded-xl p-3.5 space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <span class="font-pixel text-[10px] text-[#3a6e47]">CARE TIPS &amp; BEST TIME</span>
+              <button id="analyze-btn" class="font-pixel text-[9px] underline hover:text-[#468658]">Refresh AI tips</button>
+            </div>
+            <p id="best-time-text" class="text-xs font-semibold"></p>
+            <p id="care-tips-text" class="text-xs text-[#4a5448] leading-relaxed"></p>
           </div>
 
           <div id="dev-panel" class="hidden pt-3 border-t-2 border-dashed border-[#c7c2b0]">
@@ -157,11 +168,6 @@
               <button data-hours="720" class="dev-dmg retro-btn btn-clay font-pixel text-[9px] py-1.5 rounded-lg">Kill</button>
             </div>
           </div>
-        </div>
-
-        <div id="logs-card" class="hidden shell rounded-2xl p-4 space-y-3">
-          <h3 class="font-pixel text-xs">Watering log</h3>
-          <div id="logs-list" class="space-y-2.5"></div>
         </div>
       </div>
 
@@ -227,18 +233,10 @@
       return (!raw || raw.includes('auto-ID off')) ? 'Houseplant' : raw;
     }
 
-    function formatTimeLeft(sec) {
-      if (sec <= 0) return 'THIRSTY NOW!';
+    function formatCountdown(sec) {
+      if (sec <= 0) return 'DUE NOW!';
       const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
-      return d > 0 ? `${d}d ${h}h left` : h > 0 ? `${h}h ${m}m left` : `${m}m left`;
-    }
-
-    function renderHpSegments(hp) {
-      const filled = Math.ceil(hp / 10);
-      const color = hp > 60 ? '#5ba470' : hp > 25 ? '#eab34a' : '#df7258';
-      let out = '';
-      for (let i = 0; i < 10; i++) out += `<div class="hp-seg rounded-sm" style="background:${i < filled ? color : '#e7e1cf'}"></div>`;
-      $('hp-segments').innerHTML = out;
+      return d > 0 ? `Due in ${d}d ${h}h` : h > 0 ? `Due in ${h}h ${m}m` : `Due in ${m}m`;
     }
 
     async function api(url, opts = {}) {
@@ -274,43 +272,50 @@
       $('plant-title').textContent = p.name;
       $('plant-species').textContent = `${cleanSpecies(p.species)} · every ${p.watering_interval_days}d`;
       $('streak-pill').textContent = `STREAK ${p.streak}`;
-      $('vacation-pill').classList.toggle('hidden', !p.vacation_mode);
 
-      const mood = p.vacation_mode ? '^‿^ CHILLING' : p.hp > 60 ? '^‿^ THRIVING' : p.hp > 25 ? '•_• THIRSTY' : '×_× CRITICAL';
+      const mood = !p.overdue ? '^‿^ THRIVING' : p.hp > 40 ? '•_• OVERDUE!' : '×_× CRITICAL!';
       $('mood-pill').textContent = mood;
-      $('mood-pill').classList.toggle('pulse-soft', !p.vacation_mode && p.hp <= 25);
+      $('mood-pill').classList.toggle('pulse-soft', p.overdue);
 
-      $('hp-label').textContent = `HP ${p.hp}%`;
-      $('time-left').textContent = p.vacation_mode ? 'PAUSED' : formatTimeLeft(p.seconds_left);
-      renderHpSegments(p.hp);
+      $('hp-label').textContent = p.overdue ? `HP ${p.hp}% · OVERDUE` : `HP 100%`;
+      $('time-left').textContent = p.overdue ? 'WATER NOW!' : formatCountdown(p.seconds_to_due);
 
-      $('vacation-btn').textContent = p.vacation_mode ? 'Resume timer' : 'Vacation mode';
+      const bar = $('hp-bar');
+      bar.style.width = `${p.hp}%`;
+      bar.style.background = p.hp > 60 ? '#5ba470' : p.hp > 25 ? '#eab34a' : '#df7258';
+
+      const dueStr = new Date(p.due_at).toLocaleString([], { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit' });
+      $('schedule-hint').textContent = p.overdue
+        ? `Watering time passed (${dueStr}). Health drops over ${p.grace_hours}h.`
+        : `Scheduled for ${dueStr}. HP stays 100% until then.`;
+
+      $('best-time-text').textContent = `Best time: ${p.best_time_label}`;
+      $('care-tips-text').textContent = p.care_tips || 'Tap "Refresh AI tips" to let local AI inspect your plant and suggest personalized care advice.';
       $('dev-panel').classList.toggle('hidden', !state.devMode);
 
-      if (p.logs && p.logs.length) {
-        $('logs-card').classList.remove('hidden');
-        $('logs-list').innerHTML = p.logs.map((l) => {
-          const pending = l.verification_status === 'checking' || l.verification_status === 'processing';
-          const bad = l.verification_status === 'failed' || l.verification_status === 'rejected';
-          const badge = pending ? 'bg-[#f9eed4] text-[#7a520b] pulse-soft' : bad ? 'bg-[#f8dbd4] text-[#8a2e19]' : 'bg-[#d9eedc] text-[#244d31]';
-          const kb = l.raw_size_bytes ? ` · ${Math.round(l.raw_size_bytes / 1024)} KB` : '';
-          return `
-            <div class="border-2 border-[#29332b] bg-[#fbf8ed] rounded-xl p-3 space-y-1.5">
-              <div class="flex justify-between items-center gap-2">
-                <span class="text-[11px] text-[#5e695c]">${new Date(l.created_at).toLocaleString()}${kb}</span>
-                <span class="${badge} font-pixel text-[9px] border border-[#29332b] px-2 py-0.5 rounded uppercase">${l.verification_status}</span>
-              </div>
-              <p class="text-xs text-[#3b453c]">${l.note}</p>
-            </div>`;
-        }).join('');
-        clearTimeout(state.pollId);
-        if (p.logs.some((l) => l.verification_status === 'checking' || l.verification_status === 'processing')) {
+      const banner = $('check-banner');
+      clearTimeout(state.pollId);
+      const chk = p.latest_check;
+      if (!chk) {
+        banner.classList.add('hidden');
+      } else {
+        banner.classList.remove('hidden');
+        const pending = chk.status === 'checking' || chk.status === 'processing';
+        const passed = chk.status === 'approved' || chk.status === 'processed';
+        if (pending) {
+          banner.className = 'border-2 border-[#29332b] rounded-xl px-3.5 py-2.5 text-xs bg-[#f9eed4] text-[#7a520b] pulse-soft';
+          banner.innerHTML = '<span class="font-pixel text-[10px]">CHECKING...</span> Verifying your watering clip now.';
           state.pollId = setTimeout(async () => {
             try { const d = await api('/api/plants/active'); state.plant = d.plant; renderPlant(); } catch {}
           }, 2500);
+        } else if (passed) {
+          banner.className = 'border-2 border-[#29332b] rounded-xl px-3.5 py-2.5 text-xs bg-[#d9eedc] text-[#244d31]';
+          banner.innerHTML = `<span class="font-pixel text-[10px]">PASSED</span> Last watering check approved.`;
+        } else {
+          const cleanReason = (chk.note || 'Check did not pass').replace(/\s*\(AI:.*?\)/, '');
+          banner.className = 'border-2 border-[#29332b] rounded-xl px-3.5 py-2.5 text-xs bg-[#f8dbd4] text-[#8a2e19]';
+          banner.innerHTML = `<span class="font-pixel text-[10px]">NOT PASSED</span> ${cleanReason}`;
         }
-      } else {
-        $('logs-card').classList.add('hidden');
       }
     }
 
@@ -318,7 +323,7 @@
       const data = await api('/api/plants/active');
       state.plant = data.plant;
       state.devMode = !!data.dev_mode;
-      if (data.just_died) toast(`${data.just_died.name} ran out of water and moved to the Graveyard.`, 'err');
+      if (data.just_died) toast(`${data.just_died.name} ran out of time and moved to the Graveyard.`, 'err');
       renderPlant();
       if (location.pathname.startsWith('/water/') && state.plant) openCamera();
     }
@@ -367,26 +372,32 @@
 
     $('create-form').onsubmit = async (e) => {
       e.preventDefault();
-      const btn = $('create-btn'); btn.disabled = true; btn.textContent = 'Planting...';
+      const btn = $('create-btn'); btn.disabled = true; btn.textContent = 'Analyzing photo with AI...';
       try {
         const fd = new FormData();
         fd.append('name', $('plant-name').value.trim());
         fd.append('photo', $('plant-photo').files[0]);
+        fd.append('tz_offset_min', String(new Date().getTimezoneOffset()));
         if ($('plant-interval').value) fd.append('interval_days', $('plant-interval').value);
         const data = await api('/api/plants', { method:'POST', body:fd });
         state.plant = data.plant; renderPlant(); $('create-form').reset();
-        toast(`${data.plant.name} is alive! Water every ${data.plant.watering_interval_days} day(s).`);
+        toast(`${data.plant.name} adopted! Best time: ${data.plant.best_time_label}.`);
       } catch (err) { toast(err.message, 'err'); }
-      finally { btn.disabled = false; btn.textContent = 'Start game'; }
+      finally { btn.disabled = false; btn.textContent = 'Analyze & adopt'; }
     };
 
-    $('vacation-btn').onclick = async () => {
+    $('analyze-btn').onclick = async () => {
+      const btn = $('analyze-btn'); btn.disabled = true; btn.textContent = 'Thinking...';
       try {
-        const data = await api(`/api/plants/${state.plant.id}/vacation`, { method:'POST' });
+        const fd = new FormData();
+        fd.append('tz_offset_min', String(new Date().getTimezoneOffset()));
+        const data = await api(`/api/plants/${state.plant.id}/analyze`, { method:'POST', body:fd });
         state.plant = data.plant; renderPlant();
-        toast(data.plant.vacation_mode ? 'Vacation mode on. Timer paused!' : 'Welcome back! Timer resumed.');
+        toast('AI updated species, best watering time & care tips!');
       } catch (err) { toast(err.message, 'err'); }
+      finally { btn.disabled = false; btn.textContent = 'Refresh AI tips'; }
     };
+
     $('interval-btn').onclick = async () => {
       const val = prompt('Watering interval in days (1-30):', String(state.plant.watering_interval_days));
       if (!val) return;
@@ -479,7 +490,7 @@
       try {
         const data = await api(`/api/plants/${state.plant.id}/water`, { method:'POST', body:fd });
         state.plant = data.plant; closeCamera(); renderPlant();
-        toast(`Sent! Local AI is checking ${data.plant.name}...`);
+        toast(`Sent! Checking ${data.plant.name}...`);
       } catch (err) {
         $('cam-error').textContent = err.message; $('cam-error').classList.remove('hidden');
       } finally {

@@ -1,68 +1,60 @@
+import base64
+import json
 import os
 import httpx
 
-PLANTNET_API_KEY = os.getenv("PLANTNET_API_KEY", "").strip()
-
-WATERING_HINTS: list[tuple[tuple[str, ...], int]] = [
-    (("cactus", "cactaceae", "opuntia", "mammillaria", "echinopsis"), 14),
-    (("sansevieria", "dracaena trifasciata", "snake plant", "zamioculcas", "zz plant"), 12),
-    (("aloe", "echeveria", "crassula", "sedum", "haworthia", "succulent", "kalanchoe"), 10),
-    (("orchid", "phalaenopsis", "dendrobium"), 7),
-    (("ficus", "monstera", "philodendron", "pothos", "epipremnum", "scindapsus"), 6),
-    (("calathea", "maranta", "spathiphyllum", "peace lily", "fern", "nephrolepis"), 3),
-    (("basil", "ocimum", "mint", "mentha", "parsley", "coriander", "herb"), 2),
-]
+OLLAMA_URL = os.getenv("OLLAMA_URL", "http://ollama:11434").rstrip("/")
+OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5vl:7b")
 
 
-def suggest_watering_days(species_name: str) -> int:
-    lower = species_name.lower()
-    for keywords, days in WATERING_HINTS:
-        if any(k in lower for k in keywords):
-            return days
-    return 5
-
-
-async def identify_plant(image_bytes: bytes, filename: str, content_type: str) -> dict:
-    if not PLANTNET_API_KEY:
-        return {
-            "species": "Houseplant (auto-ID off until API key is set)",
-            "suggested_days": 5,
-            "confidence": 0.0,
-            "source": "fallback",
-        }
-
-    url = f"https://my-api.plantnet.org/v2/identify/all?api-key={PLANTNET_API_KEY}&nb-results=3"
-    try:
-        async with httpx.AsyncClient(timeout=15.0) as client:
-            resp = await client.post(
-                url,
-                files=[("images", (filename, image_bytes, content_type))],
-                data={"organs": "auto"},
-            )
-            resp.raise_for_status()
-            data = resp.json()
-            results = data.get("results") or []
-            if not results:
-                return {
-                    "species": "Unknown houseplant",
-                    "suggested_days": 5,
-                    "confidence": 0.0,
-                    "source": "plantnet-empty",
-                }
-            top = results[0]
-            sci_name = top.get("species", {}).get("scientificNameWithoutAuthor", "Unknown")
-            common = top.get("species", {}).get("commonNames") or []
-            display = f"{common[0]} ({sci_name})" if common else sci_name
-            return {
-                "species": display,
-                "suggested_days": suggest_watering_days(display),
-                "confidence": round(float(top.get("score", 0.0)), 2),
-                "source": "plantnet",
+async def analyze_plant_photo(image_bytes: bytes) -> dict:
+    fallback = {
+        "species": "Houseplant",
+        "suggested_days": 5,
+        "preferred_hour": 9,
+        "best_time_label": "Morning (09:00)",
+        "care_tips": "Check the top 2 cm of soil before watering. Keep in bright indirect light.",
+    }
+    prompt = (
+        "Look at this photo of a houseplant. Identify its likely species, recommend how many days between waterings (1-21), "
+        "suggest the best hour of the day to water it (0-23, usually morning 8-10 or evening 18-20), "
+        "and give 2-3 short practical care tips based on what you actually see in the photo (leaves, pot, light). "
+        'Reply strictly as JSON: {"species": "Common Name", "suggested_days": 5, "preferred_hour": 9, '
+        '"best_time_label": "Morning (09:00)", "care_tips": "2-3 concise sentences."}'
+    )
+    payload = {
+        "model": OLLAMA_MODEL,
+        "stream": False,
+        "format": "json",
+        "messages": [
+            {
+                "role": "user",
+                "content": prompt,
+                "images": [base64.b64encode(image_bytes).decode("ascii")],
             }
-    except Exception:
-        return {
-            "species": "Unknown houseplant (ID request failed)",
-            "suggested_days": 5,
-            "confidence": 0.0,
-            "source": "plantnet-error",
-        }
+        ],
+    }
+    try:
+        async with httpx.AsyncClient(timeout=120.0) as client:
+            resp = await client.post(f"{OLLAMA_URL}/api/chat", json=payload)
+            resp.raise_for_status()
+            content = resp.json()["message"]["content"].strip()
+            if content.startswith("```"):
+                content = content.strip("`").removeprefix("json").strip()
+            data = json.loads(content)
+
+            days = max(1, min(30, int(data.get("suggested_days", 5))))
+            hour = max(0, min(23, int(data.get("preferred_hour", 9))))
+            label = str(data.get("best_time_label", f"{hour:02d}:00")).strip()[:60] or f"{hour:02d}:00"
+            species = str(data.get("species", "Houseplant")).strip()[:120] or "Houseplant"
+            tips = str(data.get("care_tips", fallback["care_tips"])).strip()[:500]
+            return {
+                "species": species,
+                "suggested_days": days,
+                "preferred_hour": hour,
+                "best_time_label": label,
+                "care_tips": tips,
+            }
+    except Exception as exc:
+        print(f"[plant_id] AI analysis fallback: {exc}")
+        return fallback

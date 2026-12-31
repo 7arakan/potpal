@@ -1,7 +1,7 @@
 import io
 import json
-import re
 import os
+import re
 import time
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -26,7 +26,7 @@ from .auth import (
     verify_password,
 )
 from .models import Base, Plant, User, WateringLog, utcnow
-from .plant_id import identify_plant
+from .plant_id import analyze_plant_photo
 from .storage import ensure_bucket, get_object, upload_bytes
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://plant:plant_dev_password@db:5432/plant")
@@ -36,20 +36,12 @@ PUBLIC_BASE_URL = os.getenv("PUBLIC_BASE_URL", "").rstrip("/")
 DEV_MODE = os.getenv("DEV_MODE", "false").lower() == "true"
 STATIC_INDEX = Path(__file__).parent / "static" / "index.html"
 
-MAX_PHOTO_BYTES = 10 * 1024 * 1024   # 10 MB
-MAX_VIDEO_BYTES = 50 * 1024 * 1024   # 50 MB
+GRACE_HOURS = 48
+MAX_PHOTO_BYTES = 10 * 1024 * 1024
+MAX_VIDEO_BYTES = 50 * 1024 * 1024
 
-ALLOWED_PHOTO_TYPES = {
-    "image/jpeg": ".jpg",
-    "image/png": ".png",
-    "image/webp": ".webp",
-}
-
-ALLOWED_VIDEO_TYPES = {
-    "video/webm": ".webm",
-    "video/mp4": ".mp4",
-    "video/quicktime": ".mov",
-}
+ALLOWED_PHOTO_TYPES = {"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp"}
+ALLOWED_VIDEO_TYPES = {"video/webm": ".webm", "video/mp4": ".mp4", "video/quicktime": ".mov"}
 
 engine = create_engine(DATABASE_URL, pool_pre_ping=True)
 SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
@@ -65,8 +57,7 @@ def get_db():
 
 
 get_current_user = make_current_user_dep(get_db)
-
-app = FastAPI(title="Plant API", version="0.2.0")
+app = FastAPI(title="Potpal API", version="0.4.0")
 
 
 def apply_schema_updates():
@@ -74,6 +65,10 @@ def apply_schema_updates():
         "ALTER TABLE watering_logs ADD COLUMN IF NOT EXISTS frames_json TEXT DEFAULT '[]'",
         "ALTER TABLE watering_logs ADD COLUMN IF NOT EXISTS raw_size_bytes INTEGER DEFAULT 0",
         "ALTER TABLE watering_logs ADD COLUMN IF NOT EXISTS processed_size_bytes INTEGER DEFAULT 0",
+        "ALTER TABLE plants ADD COLUMN IF NOT EXISTS preferred_hour INTEGER DEFAULT 9",
+        "ALTER TABLE plants ADD COLUMN IF NOT EXISTS best_time_label VARCHAR(60) DEFAULT 'Morning (09:00)'",
+        "ALTER TABLE plants ADD COLUMN IF NOT EXISTS tz_offset_min INTEGER DEFAULT 0",
+        "ALTER TABLE plants ADD COLUMN IF NOT EXISTS care_tips TEXT DEFAULT ''",
     ]
     with engine.begin() as conn:
         for s in stmts:
@@ -90,7 +85,7 @@ def startup():
         except Exception as exc:
             if attempt == 14:
                 raise
-            print(f"Waiting for database ({attempt + 1}/15): {exc}")
+            print(f"Waiting for DB ({attempt + 1}/15): {exc}")
             time.sleep(2)
     ensure_bucket()
 
@@ -98,46 +93,58 @@ def startup():
 def ensure_utc(dt: datetime | None) -> datetime | None:
     if dt is None:
         return None
-    if dt.tzinfo is None:
-        return dt.replace(tzinfo=timezone.utc)
-    return dt.astimezone(timezone.utc)
+    return dt.replace(tzinfo=timezone.utc) if dt.tzinfo is None else dt.astimezone(timezone.utc)
 
 
-def parse_frames(raw: str | None) -> list[str]:
-    if not raw:
-        return []
-    try:
-        items = json.loads(raw)
-        return [f"/api/media/frames/{name}" for name in items if isinstance(name, str)]
-    except Exception:
-        return []
+def compute_due_at(last_watered: datetime, interval_days: int, preferred_hour: int, tz_offset_min: int) -> datetime:
+    local_last = last_watered - timedelta(minutes=tz_offset_min)
+    target_date = local_last.date() + timedelta(days=max(1, interval_days))
+    hour = max(0, min(23, preferred_hour))
+    local_due = datetime(target_date.year, target_date.month, target_date.day, hour, 0, 0, tzinfo=timezone.utc)
+    due_utc = local_due + timedelta(minutes=tz_offset_min)
+    if due_utc <= last_watered + timedelta(hours=6):
+        due_utc += timedelta(days=1)
+    return due_utc
 
 
 def compute_and_sync_plant(plant: Plant, db: Session) -> dict:
     now = utcnow()
     last_watered = ensure_utc(plant.last_watered_at)
-    vacation_started = ensure_utc(plant.vacation_started_at)
-    interval_sec = max(1, plant.watering_interval_days) * 86400
+    due_at = compute_due_at(last_watered, plant.watering_interval_days, plant.preferred_hour, plant.tz_offset_min)
+    grace_sec = GRACE_HOURS * 3600
 
-    effective_elapsed = 0.0
+    overdue = False
+    seconds_to_due = 0
     if plant.status == "alive":
-        if vacation_started is not None:
-            effective_elapsed = (vacation_started - last_watered).total_seconds() - plant.total_paused_seconds
+        if now <= due_at:
+            hp = 100
+            seconds_to_due = int((due_at - now).total_seconds())
         else:
-            effective_elapsed = (now - last_watered).total_seconds() - plant.total_paused_seconds
-        effective_elapsed = max(0.0, effective_elapsed)
+            overdue = True
+            overdue_sec = (now - due_at).total_seconds()
+            if overdue_sec >= grace_sec:
+                plant.status = "dead"
+                plant.died_at = due_at + timedelta(seconds=grace_sec)
+                db.commit()
+                db.refresh(plant)
+                hp = 0
+            else:
+                hp = max(1, round(100 * (1 - overdue_sec / grace_sec)))
+    else:
+        hp = 0
 
-        if vacation_started is None and effective_elapsed >= interval_sec:
-            plant.status = "dead"
-            plant.died_at = last_watered + timedelta(seconds=plant.total_paused_seconds + interval_sec)
-            db.commit()
-            db.refresh(plant)
-
-    hp = 0 if plant.status == "dead" else max(0, min(100, round(100 * (1 - effective_elapsed / interval_sec))))
-    seconds_left = 0 if plant.status == "dead" else max(0, int(interval_sec - effective_elapsed))
     created = ensure_utc(plant.created_at)
     end_ref = ensure_utc(plant.died_at) or now
     days_alive = max(0, int((end_ref - created).total_seconds() // 86400))
+
+    latest_log = plant.logs[0] if plant.logs else None
+    latest_check = None
+    if latest_log:
+        latest_check = {
+            "status": latest_log.verification_status,
+            "note": latest_log.note,
+            "created_at": ensure_utc(latest_log.created_at).isoformat(),
+        }
 
     return {
         "id": plant.id,
@@ -145,29 +152,22 @@ def compute_and_sync_plant(plant: Plant, db: Session) -> dict:
         "species": plant.species,
         "photo_url": f"/api/media/photos/{plant.photo_filename}",
         "watering_interval_days": plant.watering_interval_days,
+        "preferred_hour": plant.preferred_hour,
+        "best_time_label": plant.best_time_label or f"{plant.preferred_hour:02d}:00",
+        "care_tips": plant.care_tips or "",
         "status": plant.status,
         "hp": hp,
-        "seconds_left": seconds_left,
-        "vacation_mode": plant.vacation_started_at is not None,
+        "overdue": overdue,
+        "due_at": due_at.isoformat(),
+        "seconds_to_due": seconds_to_due,
+        "grace_hours": GRACE_HOURS,
         "streak": plant.streak,
         "days_alive": days_alive,
-        "watering_count": len(plant.logs),
+        "watering_count": sum(1 for l in plant.logs if l.verification_status in ("approved", "processed")),
         "last_watered_at": last_watered.isoformat(),
         "created_at": created.isoformat(),
         "died_at": ensure_utc(plant.died_at).isoformat() if plant.died_at else None,
-        "logs": [
-            {
-                "id": log.id,
-                "video_url": None,
-                "frame_urls": parse_frames(log.frames_json),
-                "raw_size_bytes": log.raw_size_bytes or 0,
-                "processed_size_bytes": log.processed_size_bytes or 0,
-                "verification_status": log.verification_status,
-                "note": log.note,
-                "created_at": ensure_utc(log.created_at).isoformat(),
-            }
-            for log in plant.logs[:10]
-        ],
+        "latest_check": latest_check,
     }
 
 
@@ -207,20 +207,17 @@ class DevDamagePayload(BaseModel):
 @app.get("/metrics")
 def metrics(db: Session = Depends(get_db)):
     lines = []
-
     plant_rows = db.execute(select(Plant.status, func.count()).group_by(Plant.status)).all()
-    plant_counts = {status: count for status, count in plant_rows}
-    lines.append("# HELP plant_plants_total Number of plants by status")
-    lines.append("# TYPE plant_plants_total gauge")
+    plant_counts = {s: c for s, c in plant_rows}
+    lines += ["# HELP plant_plants_total Number of plants by status", "# TYPE plant_plants_total gauge"]
     for st in ("alive", "dead"):
         lines.append(f'plant_plants_total{{status="{st}"}} {plant_counts.get(st, 0)}')
 
     log_rows = db.execute(
         select(WateringLog.verification_status, func.count()).group_by(WateringLog.verification_status)
     ).all()
-    log_counts = {status: count for status, count in log_rows}
-    lines.append("# HELP plant_checks_total Watering proof checks by status")
-    lines.append("# TYPE plant_checks_total gauge")
+    log_counts = {s: c for s, c in log_rows}
+    lines += ["# HELP plant_checks_total Watering proof checks by status", "# TYPE plant_checks_total gauge"]
     for st in ("checking", "processing", "processed", "approved", "rejected", "failed"):
         lines.append(f'plant_checks_total{{status="{st}"}} {log_counts.get(st, 0)}')
 
@@ -228,9 +225,7 @@ def metrics(db: Session = Depends(get_db)):
         qlen = int(redis_client.llen(QUEUE_NAME))
     except Exception:
         qlen = -1
-    lines.append("# HELP plant_video_queue_length Pending jobs in Redis queue")
-    lines.append("# TYPE plant_video_queue_length gauge")
-    lines.append(f"plant_video_queue_length {qlen}")
+    lines += ["# HELP plant_video_queue_length Pending jobs in Redis queue", "# TYPE plant_video_queue_length gauge", f"plant_video_queue_length {qlen}"]
 
     latest_ai = 0.0
     for log in db.scalars(select(WateringLog).order_by(WateringLog.created_at.desc()).limit(10)).all():
@@ -238,10 +233,7 @@ def metrics(db: Session = Depends(get_db)):
         if m:
             latest_ai = float(m.group(1))
             break
-    lines.append("# HELP plant_last_ai_seconds Duration of the latest AI watering check")
-    lines.append("# TYPE plant_last_ai_seconds gauge")
-    lines.append(f"plant_last_ai_seconds {latest_ai}")
-
+    lines += ["# HELP plant_last_ai_seconds Duration of the latest AI watering check", "# TYPE plant_last_ai_seconds gauge", f"plant_last_ai_seconds {latest_ai}"]
     return Response(content="\n".join(lines) + "\n", media_type="text/plain; version=0.0.4")
 
 
@@ -253,8 +245,7 @@ def health():
 @app.post("/api/auth/register")
 def register(payload: AuthPayload, response: Response, db: Session = Depends(get_db)):
     uname = payload.username.lower()
-    existing = db.scalar(select(User).where(User.username == uname))
-    if existing:
+    if db.scalar(select(User).where(User.username == uname)):
         raise HTTPException(status_code=409, detail="Username is already taken")
     user = User(username=uname, password_hash=hash_password(payload.password))
     db.add(user)
@@ -287,11 +278,7 @@ def me(user: User = Depends(get_current_user)):
 
 @app.get("/api/plants/active")
 def get_active_plant(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    plant = db.scalar(
-        select(Plant)
-        .where(Plant.owner_id == user.id, Plant.status == "alive")
-        .order_by(Plant.created_at.desc())
-    )
+    plant = db.scalar(select(Plant).where(Plant.owner_id == user.id, Plant.status == "alive").order_by(Plant.created_at.desc()))
     if not plant:
         return {"plant": None, "dev_mode": DEV_MODE}
     data = compute_and_sync_plant(plant, db)
@@ -302,11 +289,7 @@ def get_active_plant(user: User = Depends(get_current_user), db: Session = Depen
 
 @app.get("/api/plants/graveyard")
 def get_graveyard(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    plants = db.scalars(
-        select(Plant)
-        .where(Plant.owner_id == user.id, Plant.status == "dead")
-        .order_by(Plant.died_at.desc())
-    ).all()
+    plants = db.scalars(select(Plant).where(Plant.owner_id == user.id, Plant.status == "dead").order_by(Plant.died_at.desc())).all()
     return {"plants": [compute_and_sync_plant(p, db) for p in plants]}
 
 
@@ -314,15 +297,14 @@ def get_graveyard(user: User = Depends(get_current_user), db: Session = Depends(
 async def create_plant(
     name: str = Form(...),
     interval_days: int | None = Form(None),
+    tz_offset_min: int = Form(0),
     photo: UploadFile = File(...),
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     existing = db.scalar(select(Plant).where(Plant.owner_id == user.id, Plant.status == "alive"))
-    if existing:
-        synced = compute_and_sync_plant(existing, db)
-        if synced["status"] == "alive":
-            raise HTTPException(status_code=400, detail="You already have a living plant (MVP limit: 1)")
+    if existing and compute_and_sync_plant(existing, db)["status"] == "alive":
+        raise HTTPException(status_code=400, detail="You already have a living plant")
 
     clean_name = name.strip()[:60]
     if not clean_name:
@@ -337,9 +319,8 @@ async def create_plant(
     if len(raw) == 0 or len(raw) > MAX_PHOTO_BYTES:
         raise HTTPException(status_code=400, detail="Photo must be between 1 byte and 10 MB")
 
-    id_result = await identify_plant(raw, photo.filename or f"plant{ext}", content_type)
-    chosen_days = interval_days if interval_days is not None else id_result["suggested_days"]
-    chosen_days = max(1, min(30, int(chosen_days)))
+    ai = await analyze_plant_photo(raw)
+    chosen_days = max(1, min(30, int(interval_days if interval_days is not None else ai["suggested_days"])))
 
     filename = f"{uuid.uuid4().hex}{ext}"
     upload_bytes(f"photos/{filename}", raw, content_type)
@@ -347,17 +328,50 @@ async def create_plant(
     plant = Plant(
         owner_id=user.id,
         name=clean_name,
-        species=id_result["species"],
+        species=ai["species"],
         photo_filename=filename,
         watering_interval_days=chosen_days,
+        preferred_hour=ai["preferred_hour"],
+        best_time_label=ai["best_time_label"],
+        tz_offset_min=max(-840, min(840, int(tz_offset_min))),
+        care_tips=ai["care_tips"],
         status="alive",
         last_watered_at=utcnow(),
     )
     db.add(plant)
     db.commit()
     db.refresh(plant)
+    return {"plant": compute_and_sync_plant(plant, db)}
 
-    return {"plant": compute_and_sync_plant(plant, db), "identification": id_result}
+
+@app.post("/api/plants/{plant_id}/analyze")
+async def refresh_ai_advice(
+    plant_id: int,
+    tz_offset_min: int = Form(0),
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    plant = db.get(Plant, plant_id)
+    if not plant or plant.owner_id != user.id:
+        raise HTTPException(status_code=404, detail="Plant not found")
+    if compute_and_sync_plant(plant, db)["status"] == "dead":
+        raise HTTPException(status_code=400, detail="Plant is in the graveyard")
+
+    try:
+        raw = get_object(f"photos/{plant.photo_filename}")["Body"].read()
+    except ClientError:
+        raise HTTPException(status_code=404, detail="Plant photo missing in storage")
+
+    ai = await analyze_plant_photo(raw)
+    plant.species = ai["species"]
+    plant.watering_interval_days = ai["suggested_days"]
+    plant.preferred_hour = ai["preferred_hour"]
+    plant.best_time_label = ai["best_time_label"]
+    plant.tz_offset_min = max(-840, min(840, int(tz_offset_min)))
+    plant.care_tips = ai["care_tips"]
+    db.commit()
+    db.refresh(plant)
+    return {"plant": compute_and_sync_plant(plant, db)}
 
 
 @app.patch("/api/plants/{plant_id}/interval")
@@ -370,36 +384,9 @@ def update_interval(
     plant = db.get(Plant, plant_id)
     if not plant or plant.owner_id != user.id:
         raise HTTPException(status_code=404, detail="Plant not found")
-    synced = compute_and_sync_plant(plant, db)
-    if synced["status"] == "dead":
+    if compute_and_sync_plant(plant, db)["status"] == "dead":
         raise HTTPException(status_code=400, detail="Cannot edit a plant in the graveyard")
     plant.watering_interval_days = payload.watering_interval_days
-    db.commit()
-    db.refresh(plant)
-    return {"plant": compute_and_sync_plant(plant, db)}
-
-
-@app.post("/api/plants/{plant_id}/vacation")
-def toggle_vacation(
-    plant_id: int,
-    user: User = Depends(get_current_user),
-    db: Session = Depends(get_db),
-):
-    plant = db.get(Plant, plant_id)
-    if not plant or plant.owner_id != user.id:
-        raise HTTPException(status_code=404, detail="Plant not found")
-    synced = compute_and_sync_plant(plant, db)
-    if synced["status"] == "dead":
-        raise HTTPException(status_code=400, detail="This plant is already dead")
-
-    now = utcnow()
-    if plant.vacation_started_at is None:
-        plant.vacation_started_at = now
-    else:
-        paused = (now - ensure_utc(plant.vacation_started_at)).total_seconds()
-        plant.total_paused_seconds += max(0.0, paused)
-        plant.vacation_started_at = None
-
     db.commit()
     db.refresh(plant)
     return {"plant": compute_and_sync_plant(plant, db)}
@@ -415,8 +402,7 @@ async def water_plant(
     plant = db.get(Plant, plant_id)
     if not plant or plant.owner_id != user.id:
         raise HTTPException(status_code=404, detail="Plant not found")
-    synced = compute_and_sync_plant(plant, db)
-    if synced["status"] == "dead":
+    if compute_and_sync_plant(plant, db)["status"] == "dead":
         raise HTTPException(status_code=400, detail="This plant has passed away and cannot be revived")
 
     raw_ct = (video.content_type or "video/webm").split(";")[0].strip().lower()
@@ -436,11 +422,10 @@ async def water_plant(
         video_filename=filename,
         content_type=raw_ct,
         verification_status="checking",
-        note="Queued for local AI watering check...",
+        note="Checking watering clip with AI...",
         raw_size_bytes=len(data),
     )
     db.add(log)
-
     db.commit()
     db.refresh(log)
     db.refresh(plant)
@@ -461,8 +446,6 @@ def dev_damage(
     plant = db.get(Plant, plant_id)
     if not plant or plant.owner_id != user.id:
         raise HTTPException(status_code=404, detail="Plant not found")
-    if plant.vacation_started_at is not None:
-        raise HTTPException(status_code=400, detail="Disable Vacation Mode first to simulate time")
     plant.last_watered_at = ensure_utc(plant.last_watered_at) - timedelta(hours=payload.hours)
     db.commit()
     db.refresh(plant)
@@ -479,8 +462,7 @@ def get_qr(
     plant = db.get(Plant, plant_id)
     if not plant or plant.owner_id != user.id:
         raise HTTPException(status_code=404, detail="Plant not found")
-    target_url = f"{get_base_url(request)}/water/{plant.id}"
-    img = qrcode.make(target_url)
+    img = qrcode.make(f"{get_base_url(request)}/water/{plant.id}")
     buf = io.BytesIO()
     img.save(buf, format="PNG")
     buf.seek(0)
@@ -491,49 +473,20 @@ def get_qr(
 def serve_media(
     kind: str,
     filename: str,
-    request: Request,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ):
     safe_name = Path(filename).name
-    if safe_name != filename or kind not in ("photos", "videos", "frames"):
+    if safe_name != filename or kind != "photos":
         raise HTTPException(status_code=400, detail="Invalid path")
-
-    if kind == "photos":
-        plant = db.scalar(select(Plant).where(Plant.photo_filename == safe_name))
-        if not plant or plant.owner_id != user.id:
-            raise HTTPException(status_code=404, detail="Not found")
-    elif kind == "videos":
-        log = db.scalar(select(WateringLog).where(WateringLog.video_filename == safe_name))
-        if not log:
-            raise HTTPException(status_code=404, detail="Not found")
-        plant = db.get(Plant, log.plant_id)
-        if not plant or plant.owner_id != user.id:
-            raise HTTPException(status_code=404, detail="Not found")
-    else:
-        log = db.scalar(select(WateringLog).where(WateringLog.frames_json.like(f"%{safe_name}%")))
-        if not log:
-            raise HTTPException(status_code=404, detail="Not found")
-        plant = db.get(Plant, log.plant_id)
-        if not plant or plant.owner_id != user.id:
-            raise HTTPException(status_code=404, detail="Not found")
-
-    key = f"{kind}/{safe_name}"
-    range_header = request.headers.get("range") if kind == "videos" else None
+    plant = db.scalar(select(Plant).where(Plant.photo_filename == safe_name))
+    if not plant or plant.owner_id != user.id:
+        raise HTTPException(status_code=404, detail="Not found")
     try:
-        obj = get_object(key, range_header=range_header)
+        obj = get_object(f"photos/{safe_name}")
     except ClientError:
-        raise HTTPException(status_code=404, detail="File not found in S3")
-
-    body = obj["Body"]
-    content_type = obj.get("ContentType", "application/octet-stream")
-    headers = {"Accept-Ranges": "bytes"}
-    if "ContentLength" in obj:
-        headers["Content-Length"] = str(obj["ContentLength"])
-    if range_header and "ContentRange" in obj:
-        headers["Content-Range"] = obj["ContentRange"]
-        return StreamingResponse(body.iter_chunks(chunk_size=65536), status_code=206, media_type=content_type, headers=headers)
-    return StreamingResponse(body.iter_chunks(chunk_size=65536), media_type=content_type, headers=headers)
+        raise HTTPException(status_code=404, detail="Photo missing in S3")
+    return StreamingResponse(obj["Body"].iter_chunks(chunk_size=65536), media_type=obj.get("ContentType", "image/jpeg"))
 
 
 @app.get("/")
