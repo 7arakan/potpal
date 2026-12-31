@@ -1,5 +1,6 @@
 import io
 import json
+import re
 import os
 import time
 import uuid
@@ -12,7 +13,7 @@ from botocore.exceptions import ClientError
 from fastapi import FastAPI, Depends, File, Form, HTTPException, Request, Response, UploadFile
 from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import create_engine, select, text
+from sqlalchemy import create_engine, func, select, text
 from sqlalchemy.orm import Session, sessionmaker
 
 from .auth import (
@@ -201,6 +202,47 @@ class IntervalPayload(BaseModel):
 
 class DevDamagePayload(BaseModel):
     hours: float = Field(gt=0, le=720, default=24)
+
+
+@app.get("/metrics")
+def metrics(db: Session = Depends(get_db)):
+    lines = []
+
+    plant_rows = db.execute(select(Plant.status, func.count()).group_by(Plant.status)).all()
+    plant_counts = {status: count for status, count in plant_rows}
+    lines.append("# HELP plant_plants_total Number of plants by status")
+    lines.append("# TYPE plant_plants_total gauge")
+    for st in ("alive", "dead"):
+        lines.append(f'plant_plants_total{{status="{st}"}} {plant_counts.get(st, 0)}')
+
+    log_rows = db.execute(
+        select(WateringLog.verification_status, func.count()).group_by(WateringLog.verification_status)
+    ).all()
+    log_counts = {status: count for status, count in log_rows}
+    lines.append("# HELP plant_checks_total Watering proof checks by status")
+    lines.append("# TYPE plant_checks_total gauge")
+    for st in ("checking", "processing", "processed", "approved", "rejected", "failed"):
+        lines.append(f'plant_checks_total{{status="{st}"}} {log_counts.get(st, 0)}')
+
+    try:
+        qlen = int(redis_client.llen(QUEUE_NAME))
+    except Exception:
+        qlen = -1
+    lines.append("# HELP plant_video_queue_length Pending jobs in Redis queue")
+    lines.append("# TYPE plant_video_queue_length gauge")
+    lines.append(f"plant_video_queue_length {qlen}")
+
+    latest_ai = 0.0
+    for log in db.scalars(select(WateringLog).order_by(WateringLog.created_at.desc()).limit(10)).all():
+        m = re.search(r"AI:\s*([0-9.]+)s", log.note or "")
+        if m:
+            latest_ai = float(m.group(1))
+            break
+    lines.append("# HELP plant_last_ai_seconds Duration of the latest AI watering check")
+    lines.append("# TYPE plant_last_ai_seconds gauge")
+    lines.append(f"plant_last_ai_seconds {latest_ai}")
+
+    return Response(content="\n".join(lines) + "\n", media_type="text/plain; version=0.0.4")
 
 
 @app.get("/api/health")
