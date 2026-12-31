@@ -27,7 +27,7 @@ from .auth import (
 )
 from .models import Base, Plant, User, WateringLog, utcnow
 from .plant_id import analyze_plant_photo
-from .storage import ensure_bucket, get_object, upload_bytes
+from .storage import delete_object, ensure_bucket, get_object, upload_bytes
 
 DATABASE_URL = os.getenv("DATABASE_URL", "postgresql+psycopg://plant:plant_dev_password@db:5432/plant")
 REDIS_URL = os.getenv("REDIS_URL", "redis://redis:6379/0")
