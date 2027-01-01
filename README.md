@@ -8,9 +8,9 @@ To water it, scan the printable **QR pot tag** and record a **10-second live wat
 
 ## Screenshots
 
-| Plant Card | Login Screen |
-| :---: | :---: |
-| <img src="docs/screenshots/app.png" width="270" alt="Potpal main plant card" /> | <img src="docs/screenshots/login.png" width="270" alt="Potpal login screen" /> |
+| Plant Card | Printable QR Tag | Login Screen |
+| :---: | :---: | :---: |
+| <img src="docs/screenshots/app.png" width="245" alt="Potpal main plant card" /> | <img src="docs/screenshots/qr.png" width="245" alt="Potpal printable QR pot tag" /> | <img src="docs/screenshots/login.png" width="245" alt="Potpal login screen" /> |
 
 ## Architecture
 
