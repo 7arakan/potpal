@@ -179,9 +179,9 @@
                 <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
               </button>
               <div id="plant-menu" class="hidden absolute right-0 mt-2 w-44 rounded-2xl border-2 border-[#262A24] bg-[#FCF9F2] shadow-[3px_3px_0_#262A24] overflow-hidden z-40">
-                <button id="change-photo-btn" type="button" class="w-full px-3.5 py-2.5 text-left text-xs font-bold flex items-center gap-2.5 hover:bg-[#EFEADF]">
-                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
-                  <span>Update photo</span>
+                <button id="interval-btn" type="button" class="w-full px-3.5 py-2.5 text-left text-xs font-bold flex items-center gap-2.5 hover:bg-[#EFEADF]">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>
+                  <span>Edit schedule</span>
                 </button>
                 <div class="border-t border-[#d8d2c2]"></div>
                 <button id="logout-btn" type="button" class="w-full px-3.5 py-2.5 text-left text-xs font-bold text-[#8F3928] flex items-center gap-2.5 hover:bg-[#F6DDD7]">
@@ -261,8 +261,8 @@
 
         <!-- Floating Bottom Pill Dock (inspired by reference) -->
         <div class="fixed bottom-4 left-1/2 -translate-x-1/2 w-full max-w-[440px] px-4 z-30 flex items-center justify-center gap-2.5 pointer-events-none">
-          <button id="interval-btn" type="button" title="Schedule" aria-label="Edit schedule" class="pointer-events-auto dock-pill w-12 h-12 rounded-full bg-[#262A24] text-[#FCF9F2] flex items-center justify-center shrink-0">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>
+          <button id="change-photo-btn" type="button" title="Update photo" aria-label="Update photo" class="pointer-events-auto dock-pill w-12 h-12 rounded-full bg-[#262A24] text-[#FCF9F2] flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
           </button>
 
           <button id="open-cam-btn" type="button" class="pointer-events-auto dock-pill flex-1 h-12 rounded-full bg-[#3E7C5C] hover:bg-[#32684C] text-white flex items-center justify-center gap-2 px-5 font-bold text-sm tracking-wide">
@@ -550,11 +550,11 @@
     document.addEventListener('click', (e) => {
       if (!e.target.closest('#plant-menu-wrap')) $('plant-menu').classList.add('hidden');
     });
-    $('change-photo-btn').onclick = () => { $('plant-menu').classList.add('hidden'); $('change-photo-input').click(); };
+    $('change-photo-btn').onclick = () => $('change-photo-input').click();
     $('change-photo-input').onchange = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      const btn = $('plant-menu-btn');
+      const btn = $('change-photo-btn');
       btn.disabled = true; btn.classList.add('pulse-soft');
       try {
         const fd = new FormData(); fd.append('photo', file);
@@ -566,6 +566,7 @@
     };
 
     $('interval-btn').onclick = async () => {
+      $('plant-menu').classList.add('hidden');
       const val = prompt('Watering interval in days (1-30):', String(state.plant.watering_interval_days));
       if (!val) return;
       try {
