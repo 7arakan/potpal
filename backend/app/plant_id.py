@@ -1,3 +1,4 @@
+import ast
 import base64
 import json
 import os
@@ -5,6 +6,12 @@ import httpx
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://ollama:11434").rstrip("/")
 OLLAMA_MODEL = os.getenv("OLLAMA_MODEL", "qwen2.5vl:7b")
+
+DEFAULT_TIPS = [
+    "Check the top 2 cm of soil before watering.",
+    "Keep in bright, indirect sunlight.",
+    "Trim dry or yellowing leaf tips gently.",
+]
 
 
 def normalize_tips(raw_tips) -> list[str]:
@@ -14,75 +21,51 @@ def normalize_tips(raw_tips) -> list[str]:
         s = raw_tips.strip()
         if s.startswith("[") and s.endswith("]"):
             try:
-                import ast
                 parsed = ast.literal_eval(s)
-                if isinstance(parsed, list):
-                    items = [str(x).strip() for x in parsed if str(x).strip()]
-                else:
-                    items = [s]
+                items = [str(x).strip() for x in parsed if str(x).strip()] if isinstance(parsed, list) else [s]
             except Exception:
                 items = [s]
         else:
             items = [p.strip() for p in s.replace("\n", ". ").split(". ") if p.strip()]
     else:
         items = []
-    if not items:
-        items = [
-            "Check the top 2 cm of soil before watering.",
-            "Keep in bright, indirect sunlight.",
-            "Trim dry or yellowing leaf tips gently.",
-        ]
-    return items[:3]
+    return (items or DEFAULT_TIPS)[:3]
 
 
 async def analyze_plant_photo(image_bytes: bytes) -> dict:
-    fallback_tips = normalize_tips(None)
     fallback = {
-        "species": "Houseplant",
-        "suggested_days": 5,
-        "preferred_hour": 9,
-        "best_time_label": "Morning (09:00)",
-        "care_tips": json.dumps(fallback_tips),
+        "is_plant": True, "reject_reason": "", "species": "Houseplant",
+        "suggested_days": 5, "preferred_hour": 9,
+        "best_time_label": "Morning (09:00)", "care_tips": json.dumps(DEFAULT_TIPS),
     }
     prompt = (
-        "Look at this photo of a houseplant. Identify its likely species, recommend how many days between waterings (1-21), "
-        "suggest the best hour of the day to water it (0-23, usually morning 8-10 or evening 18-20), "
-        "and provide exactly 3 short practical care tips (one about watering, one about light, one about leaves/trimming). "
-        'Reply strictly as JSON: {"species": "Common Name", "suggested_days": 5, "preferred_hour": 9, '
-        '"best_time_label": "Morning (09:00)", "care_tips": ["Tip 1", "Tip 2", "Tip 3"]}'
+        "Check if this photo shows a real plant (houseplant, flower, cactus, succulent, herb). "
+        'If NOT a real plant (cat, person, meme, room, keyboard), reply {"is_plant": false, "reject_reason": "That looks like a ..., not a plant!"}. '
+        'If it IS a plant, reply strictly as JSON: {"is_plant": true, "reject_reason": "", "species": "Common Name", '
+        '"suggested_days": 5, "preferred_hour": 9, "best_time_label": "Morning (09:00)", '
+        '"care_tips": ["Water tip", "Light tip", "Leaf tip"]}.'
     )
     payload = {
-        "model": OLLAMA_MODEL,
-        "stream": False,
-        "format": "json",
-        "messages": [
-            {
-                "role": "user",
-                "content": prompt,
-                "images": [base64.b64encode(image_bytes).decode("ascii")],
-            }
-        ],
+        "model": OLLAMA_MODEL, "stream": False, "format": "json",
+        "messages": [{"role": "user", "content": prompt, "images": [base64.b64encode(image_bytes).decode("ascii")]}],
     }
     try:
         async with httpx.AsyncClient(timeout=120.0) as client:
             resp = await client.post(f"{OLLAMA_URL}/api/chat", json=payload)
             resp.raise_for_status()
-            content = resp.json()["message"]["content"].strip()
-            if content.startswith("```"):
-                content = content.strip("`").removeprefix("json").strip()
-            data = json.loads(content)
-
-            days = max(1, min(30, int(data.get("suggested_days", 5))))
-            hour = max(0, min(23, int(data.get("preferred_hour", 9))))
-            label = str(data.get("best_time_label", f"{hour:02d}:00")).strip()[:60] or f"{hour:02d}:00"
-            species = str(data.get("species", "Houseplant")).strip()[:120] or "Houseplant"
-            tips = normalize_tips(data.get("care_tips"))
+            txt = resp.json()["message"]["content"].strip().strip("`").removeprefix("json").strip()
+            data = json.loads(txt)
+            if not data.get("is_plant", True):
+                return {"is_plant": False, "reject_reason": str(data.get("reject_reason") or "Not a real plant!")[:160]}
+            hour = max(0, min(23, int(data.get("preferred_hour") if data.get("preferred_hour") is not None else 9)))
             return {
-                "species": species,
-                "suggested_days": days,
+                "is_plant": True,
+                "reject_reason": "",
+                "species": str(data.get("species") or "Houseplant")[:120],
+                "suggested_days": max(1, min(30, int(data.get("suggested_days") or 5))),
                 "preferred_hour": hour,
-                "best_time_label": label,
-                "care_tips": json.dumps(tips),
+                "best_time_label": str(data.get("best_time_label") or f"{hour:02d}:00")[:60],
+                "care_tips": json.dumps(normalize_tips(data.get("care_tips"))),
             }
     except Exception as exc:
         print(f"[plant_id] AI analysis fallback: {exc}")

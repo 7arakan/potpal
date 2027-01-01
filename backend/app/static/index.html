@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>POTPAL — Keep your real plant alive</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -10,55 +10,61 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
     :root {
-      --bg: #F7F4EB;
-      --card: #FFFFFF;
-      --ink: #141414;
-      --muted: #4A4843;
-      --cta: #0E7C58;
-      --cta-hover: #0B6547;
-      --hp: #2EE573;
-      --sand: #EFECE4;
-      --clay: #E05D44;
+      --outer-bg: #E7E2D5;
+      --bg: #FCF9F2;
+      --ink: #262A24;
+      --muted: #5C5B54;
+      --sage: #3E7C5C;
+      --sage-soft: #9AD0AC;
+      --hp: #67B982;
+      --honey: #E8C97E;
+      --sand: #EFEADF;
+      --clay: #D4715B;
     }
     body {
-      background: var(--bg);
+      background: var(--outer-bg);
       color: var(--ink);
       font-family: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
     }
+    .app-shell {
+      max-width: 440px;
+      min-height: 100vh;
+      margin: 0 auto;
+      background: var(--bg);
+      position: relative;
+      box-shadow: 0 20px 60px rgba(38, 42, 36, 0.14);
+    }
     .font-pixel { font-family: "Silkscreen", ui-monospace, monospace; }
     .font-mono-num { font-family: "Space Mono", ui-monospace, monospace; }
-    .neo-box {
-      background: var(--card);
-      border: 2.5px solid var(--ink);
-      border-radius: 16px;
-      box-shadow: 5px 5px 0 var(--ink);
-    }
-    .neo-btn {
+    .circle-btn {
+      width: 40px; height: 40px; border-radius: 999px;
+      background: rgba(252, 249, 242, 0.94);
       border: 2px solid var(--ink);
-      border-radius: 10px;
-      box-shadow: 3px 3px 0 var(--ink);
-      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform .1s ease, background-color .15s ease;
     }
-    .neo-btn-lg {
-      border: 2px solid var(--ink);
-      border-radius: 10px;
-      box-shadow: 4px 4px 0 var(--ink);
-      transition: transform 0.1s ease, box-shadow 0.1s ease, background-color 0.12s ease;
-    }
-    .neo-btn:active:not(:disabled),
-    .neo-btn-lg:active:not(:disabled) {
-      transform: translate(2px, 2px);
-      box-shadow: 1px 1px 0 var(--ink);
-    }
-    .neo-btn:disabled, .neo-btn-lg:disabled { opacity: 0.6; cursor: not-allowed; }
-    .neo-pill {
-      border: 1.5px solid var(--ink);
-      box-shadow: 2px 2px 0 var(--ink);
+    .circle-btn:active:not(:disabled) { transform: scale(0.93); }
+    .stat-pill {
+      background: var(--ink);
+      color: var(--bg);
       border-radius: 999px;
+      padding: 10px 14px;
+      min-width: 96px;
+      text-align: center;
+      border: 2px solid var(--bg);
     }
-    .neo-input { border: 2px solid var(--ink); border-radius: 10px; background: #FFFFFF; }
-    .neo-input:focus { outline: none; box-shadow: 3px 3px 0 var(--cta); }
-    .hp-fill { border-top: 2px solid rgba(255, 255, 255, 0.45); }
+    .hero-title {
+      color: var(--ink);
+      text-shadow: 2px 2px 0 var(--sage-soft);
+    }
+    .dock-pill {
+      border: 2px solid var(--ink);
+      box-shadow: 0 6px 20px rgba(38, 42, 36, 0.18);
+      transition: transform .1s ease;
+    }
+    .dock-pill:active:not(:disabled) { transform: translateY(2px); }
+    .neo-input { border: 2px solid var(--ink); border-radius: 14px; background: #fff; }
+    .neo-input:focus { outline: none; box-shadow: 0 0 0 3px rgba(62, 124, 92, 0.25); }
     @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.55} }
     .pulse-soft { animation: blink 1.4s ease-in-out infinite; }
     @media print {
@@ -68,224 +74,258 @@
     }
   </style>
 </head>
-<body class="min-h-screen">
-  <div class="max-w-md mx-auto px-4 py-4 space-y-4">
-    <!-- Header -->
-    <header class="flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2.5">
-        <div class="w-9 h-9 rounded-[10px] border-2 border-[#141414] bg-[#D1FAE5] shadow-[3px_3px_0_#141414] flex items-center justify-center">
-          <svg class="w-5 h-5" viewBox="0 0 16 16" shape-rendering="crispEdges">
-            <rect x="7" y="3" width="2" height="6" fill="#0E7C58"/>
-            <rect x="4" y="3" width="3" height="2" fill="#0E7C58"/>
-            <rect x="9" y="2" width="3" height="2" fill="#0E7C58"/>
-            <rect x="4" y="9" width="8" height="2" fill="#141414"/>
-            <rect x="5" y="11" width="6" height="3" fill="#E05D44"/>
-          </svg>
-        </div>
-        <span class="font-pixel text-xl font-bold tracking-tight">POTPAL</span>
-      </div>
-
-      <div id="user-bar" class="hidden items-center gap-2">
-        <span id="username-badge" class="neo-btn bg-[#FFFFFF] px-3 py-1.5 text-xs font-bold"></span>
-        <button id="logout-btn" class="neo-btn bg-[#EFECE4] hover:bg-[#e4dfd3] px-3 py-1.5 text-xs font-bold">Exit</button>
-      </div>
-    </header>
-
+<body>
+  <div class="app-shell overflow-x-hidden">
     <!-- Toast -->
-    <div id="toast" class="hidden px-4 py-3 rounded-xl border-2 border-[#141414] text-xs font-semibold shadow-[3px_3px_0_#141414]"></div>
+    <div id="toast" class="hidden fixed top-3 left-1/2 -translate-x-1/2 z-[60] max-w-[424px] w-[calc(100%-16px)] px-4 py-3.5 rounded-2xl border-2 border-[#262A24] text-xs font-semibold shadow-lg text-center"></div>
 
     <!-- Auth View -->
-    <section id="auth-view" class="hidden neo-box p-5 space-y-4">
-      <div class="space-y-2">
-        <span class="inline-block neo-pill bg-[#D1FAE5] text-[#065F46] px-2.5 py-0.5 text-[11px] font-bold uppercase">Hardcore Mode</span>
-        <h2 class="font-pixel text-base leading-snug pt-1">KEEP YOUR PLANT ALIVE</h2>
-        <p class="text-[13px] text-[#4A4843]">AI picks your watering schedule, writes care tips from your photo, and verifies 10s live watering clips.</p>
-      </div>
-      <div class="grid grid-cols-2 p-1 bg-[#EFECE4] border-2 border-[#141414] rounded-xl gap-1">
-        <button id="tab-login" class="py-2 text-xs font-bold rounded-lg bg-[#141414] text-[#FAF8F2]">Log in</button>
-        <button id="tab-register" class="py-2 text-xs font-bold rounded-lg text-[#4A4843]">Sign up</button>
-      </div>
-      <form id="auth-form" class="space-y-3">
-        <div>
-          <label class="text-xs font-bold">Username</label>
-          <input id="auth-username" required minlength="3" maxlength="32" placeholder="a-z, 0-9, _ or -" class="w-full mt-1 px-3 py-2.5 neo-input text-sm" />
+    <section id="auth-view" class="hidden min-h-screen flex flex-col bg-[#DCEEE1]">
+      <div class="px-6 pt-12 pb-10 text-center space-y-3">
+        <div class="w-16 h-16 mx-auto rounded-2xl border-2 border-[#262A24] bg-[#FCF9F2] flex items-center justify-center shadow-[3px_3px_0_#262A24]">
+          <svg class="w-9 h-9" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="7" y="3" width="2" height="6" fill="#3E7C5C"/>
+            <rect x="4" y="3" width="3" height="2" fill="#3E7C5C"/>
+            <rect x="9" y="2" width="3" height="2" fill="#3E7C5C"/>
+            <rect x="4" y="9" width="8" height="2" fill="#262A24"/>
+            <rect x="5" y="11" width="6" height="3" fill="#D4715B"/>
+          </svg>
         </div>
-        <div>
-          <label class="text-xs font-bold">Password (min 6 chars)</label>
-          <input id="auth-password" type="password" required minlength="6" class="w-full mt-1 px-3 py-2.5 neo-input text-sm" />
+        <h1 class="font-pixel text-3xl hero-title tracking-tight">POTPAL</h1>
+        <p class="text-sm text-[#35473a] max-w-xs mx-auto">Real-life Tamagotchi for houseplants. AI picks your schedule, gives care tips &amp; verifies live 10s watering clips.</p>
+      </div>
+
+      <div class="flex-1 bg-[#FCF9F2] rounded-t-[32px] px-6 pt-7 pb-8 space-y-5">
+        <div class="grid grid-cols-2 p-1 bg-[#EFEADF] rounded-full">
+          <button id="tab-login" class="py-2 text-xs font-bold rounded-full bg-[#262A24] text-[#FCF9F2]">Log in</button>
+          <button id="tab-register" class="py-2 text-xs font-bold rounded-full text-[#5C5B54]">Sign up</button>
         </div>
-        <button id="auth-submit" type="submit" class="w-full neo-btn-lg bg-[#0E7C58] hover:bg-[#0B6547] text-white py-3 text-sm font-bold">Enter windowsill</button>
-      </form>
-    </section>
-
-    <!-- App View -->
-    <section id="app-view" class="hidden space-y-4">
-      <!-- Segmented Tabs -->
-      <nav class="neo-box p-1.5 grid grid-cols-2 gap-1.5">
-        <button id="nav-home" class="py-2 rounded-[10px] text-xs font-bold tracking-wide bg-[#141414] text-[#FAF8F2]">MY PET</button>
-        <button id="nav-graveyard" class="py-2 rounded-[10px] text-xs font-bold tracking-wide text-[#4A4843] flex items-center justify-center gap-1.5">
-          <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 20h10M8 20V10a4 4 0 018 0v10M10 11h4m-2-2v5"/></svg>
-          <span id="graveyard-tab-label">GRAVEYARD (0)</span>
-        </button>
-      </nav>
-
-      <!-- Create Plant View -->
-      <div id="create-view" class="hidden neo-box p-5">
-        <h2 class="font-pixel text-base mb-1">ADOPT A PLANT</h2>
-        <p class="text-[13px] text-[#4A4843] mb-4">AI detects species, picks the best watering time &amp; creates 3 care tips from your photo.</p>
-        <form id="create-form" class="space-y-3.5">
+        <form id="auth-form" class="space-y-3.5">
           <div>
-            <label class="text-xs font-bold">Nickname</label>
-            <input id="plant-name" required maxlength="60" placeholder="e.g. Listus" class="w-full mt-1 px-3 py-2.5 neo-input text-sm" />
+            <label class="text-xs font-bold ml-1">Username</label>
+            <input id="auth-username" required minlength="3" maxlength="32" placeholder="a-z, 0-9, _ or -" class="w-full mt-1 px-4 py-3 neo-input text-sm" />
           </div>
           <div>
-            <label class="text-xs font-bold">Photo (JPG / PNG / WebP, max 10 MB)</label>
-            <div class="mt-1 flex items-center gap-2.5">
-              <button id="pick-photo-btn" type="button" class="neo-btn bg-[#EFECE4] hover:bg-[#e4dfd3] px-3 py-2 text-xs font-bold shrink-0">Choose photo</button>
-              <span id="plant-photo-label" class="text-xs text-[#4A4843] truncate">No photo selected</span>
-            </div>
-            <input id="plant-photo" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+            <label class="text-xs font-bold ml-1">Password (min 6 chars)</label>
+            <input id="auth-password" type="password" required minlength="6" class="w-full mt-1 px-4 py-3 neo-input text-sm" />
           </div>
-          <div>
-            <label class="text-xs font-bold">Custom days between watering (optional)</label>
-            <input id="plant-interval" type="number" min="1" max="30" placeholder="Let AI decide" class="w-full mt-1 px-3 py-2.5 neo-input text-sm" />
-          </div>
-          <button type="submit" id="create-btn" class="w-full neo-btn-lg bg-[#0E7C58] hover:bg-[#0B6547] text-white py-3 text-sm font-bold">Analyze &amp; adopt</button>
+          <button id="auth-submit" type="submit" class="w-full dock-pill bg-[#3E7C5C] text-white py-3.5 rounded-full text-sm font-bold tracking-wide">Enter windowsill</button>
         </form>
       </div>
+    </section>
 
-      <!-- Active Plant -->
-      <div id="plant-view" class="hidden space-y-4">
-        <div class="neo-box p-[18px] space-y-4">
-          <!-- 1. Photo + Badges -->
-          <div class="relative rounded-[12px] border-2 border-[#141414] overflow-hidden bg-[#EFECE4] aspect-[4/3]">
-            <img id="plant-img" alt="Your plant" class="w-full h-full object-cover" />
-            <span id="mood-pill" class="absolute top-2.5 left-2.5 neo-pill px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide"></span>
-            <span id="streak-pill" class="absolute top-2.5 right-2.5 neo-pill px-2.5 py-1 flex items-center gap-1.5 font-mono-num text-[11px] font-bold uppercase">
-              <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
-                <rect id="fl-o1" x="7" y="1" width="2" height="2"/>
-                <rect id="fl-o2" x="6" y="3" width="4" height="3"/>
-                <rect id="fl-o3" x="4" y="6" width="8" height="6"/>
-                <rect id="fl-o4" x="5" y="12" width="6" height="2"/>
-                <rect id="fl-i1" x="7" y="5" width="2" height="3"/>
-                <rect id="fl-i2" x="6" y="8" width="4" height="4"/>
-              </svg>
-              <span id="streak-num">0</span>
-            </span>
-            <button id="change-photo-btn" type="button" class="absolute bottom-2.5 right-2.5 neo-pill bg-[#FFFFFF] hover:bg-[#EFECE4] px-2.5 py-1 flex items-center gap-1 text-[11px] font-bold uppercase">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
-              <span>Photo</span>
-            </button>
-            <input id="change-photo-input" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+    <!-- Main App View -->
+    <section id="app-view" class="hidden min-h-screen flex flex-col">
+      <!-- Create Plant View -->
+      <div id="create-view" class="hidden min-h-screen flex flex-col bg-[#DCEEE1]">
+        <div class="px-5 pt-5 flex items-center justify-between">
+          <span class="font-pixel text-base">POTPAL</span>
+          <div class="flex gap-2">
+            <button id="create-grav-btn" type="button" class="px-3 py-1.5 rounded-full border-2 border-[#262A24] bg-[#FCF9F2] text-xs font-bold">Graveyard (<span id="grav-count-c">0</span>)</button>
+            <button id="create-logout-btn" type="button" class="px-3 py-1.5 rounded-full border-2 border-[#262A24] bg-[#EFEADF] text-xs font-bold">Exit</button>
           </div>
-
-          <!-- 2. Plant Name + Clear QR Tag Button -->
-          <div class="flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <h2 id="plant-title" class="font-pixel text-[22px] leading-tight truncate uppercase"></h2>
-              <p id="plant-species" class="text-[13px] text-[#4A4843] mt-0.5 truncate"></p>
+        </div>
+        <div class="px-6 pt-8 pb-8 text-center space-y-1.5">
+          <h2 class="font-pixel text-2xl hero-title">ADOPT A PLANT</h2>
+          <p class="text-xs text-[#35473a]">AI detects species, picks the best watering time &amp; writes 3 care tips.</p>
+        </div>
+        <div class="flex-1 bg-[#FCF9F2] rounded-t-[32px] px-6 pt-7 pb-8">
+          <form id="create-form" class="space-y-4">
+            <div>
+              <label class="text-xs font-bold ml-1">Nickname</label>
+              <input id="plant-name" required maxlength="60" placeholder="e.g. Listus" class="w-full mt-1 px-4 py-3 neo-input text-sm" />
             </div>
-            <button id="qr-btn" type="button" class="neo-btn bg-[#FFFFFF] hover:bg-[#EFECE4] px-3 py-2 flex items-center gap-1.5 text-xs font-bold shrink-0">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 3h3m4 0h-1m-3-3v7m3-3v3"/></svg>
-              <span>QR Tag</span>
-            </button>
+            <div>
+              <label class="text-xs font-bold ml-1">Photo (JPG / PNG / WebP, max 10 MB)</label>
+              <div class="mt-1 flex items-center gap-3">
+                <button id="pick-photo-btn" type="button" class="px-4 py-2.5 rounded-full border-2 border-[#262A24] bg-[#EFEADF] text-xs font-bold shrink-0">Choose photo</button>
+                <span id="plant-photo-label" class="text-xs text-[#5C5B54] truncate">No photo selected</span>
+              </div>
+              <input id="plant-photo" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+            </div>
+            <div>
+              <label class="text-xs font-bold ml-1">Custom days between watering (optional)</label>
+              <input id="plant-interval" type="number" min="1" max="30" placeholder="Let AI decide" class="w-full mt-1 px-4 py-3 neo-input text-sm" />
+            </div>
+            <button type="submit" id="create-btn" class="w-full dock-pill bg-[#3E7C5C] text-white py-3.5 rounded-full text-sm font-bold">Analyze &amp; adopt</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Active Plant View (Frameless Full-Bleed Hero + Overlapping Sheet + Floating Dock) -->
+      <div id="plant-view" class="hidden relative flex-1 flex flex-col">
+        <!-- Frameless Full-Bleed Photo -->
+        <div class="relative w-full h-[360px] bg-[#DCEEE1] shrink-0">
+          <img id="plant-img" alt="Your plant" class="w-full h-full object-cover" />
+          <div class="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-black/35 to-transparent pointer-events-none"></div>
+
+          <!-- Floating Top Controls -->
+          <div class="absolute inset-x-4 top-4 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+              <button id="nav-graveyard" type="button" title="Graveyard" aria-label="Graveyard" class="circle-btn relative">
+                <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                  <path d="M12 3a8 8 0 00-8 8c0 2.7 1.3 5 3.4 6.5V20a1 1 0 001 1h7.2a1 1 0 001-1v-2.5A7.98 7.98 0 0020 11a8 8 0 00-8-8z"/>
+                  <circle cx="9" cy="11.5" r="1.4" fill="currentColor" stroke="none"/>
+                  <circle cx="15" cy="11.5" r="1.4" fill="currentColor" stroke="none"/>
+                  <path d="M10 18v3M14 18v3"/>
+                </svg>
+                <span id="graveyard-dot" class="hidden absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#262A24] text-[#FCF9F2] text-[10px] font-bold flex items-center justify-center">0</span>
+              </button>
+              <span id="mood-pill" class="hidden px-3 py-1 rounded-full border-2 border-[#262A24] text-[11px] font-bold uppercase tracking-wide bg-[#FCF9F2]/95"></span>
+            </div>
+
+            <div class="relative" id="plant-menu-wrap">
+              <button id="plant-menu-btn" type="button" title="More" aria-label="More options" class="circle-btn">
+                <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
+              </button>
+              <div id="plant-menu" class="hidden absolute right-0 mt-2 w-44 rounded-2xl border-2 border-[#262A24] bg-[#FCF9F2] shadow-[3px_3px_0_#262A24] overflow-hidden z-40">
+                <button id="change-photo-btn" type="button" class="w-full px-3.5 py-2.5 text-left text-xs font-bold flex items-center gap-2.5 hover:bg-[#EFEADF]">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h2l1.5-2h7L17 7h2a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><circle cx="12" cy="13" r="3"/></svg>
+                  <span>Update photo</span>
+                </button>
+                <div class="border-t border-[#d8d2c2]"></div>
+                <button id="logout-btn" type="button" class="w-full px-3.5 py-2.5 text-left text-xs font-bold text-[#8F3928] flex items-center gap-2.5 hover:bg-[#F6DDD7]">
+                  <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a2 2 0 01-2 2H5a2 2 0 01-2-2V7a2 2 0 012-2h6a2 2 0 012 2v1"/></svg>
+                  <span>Log out</span>
+                </button>
+              </div>
+              <input id="change-photo-input" type="file" accept="image/jpeg,image/png,image/webp" class="hidden" />
+            </div>
           </div>
 
-          <!-- 3. Solid Retro HP Bar + Single Grouped Timer/Check Line -->
+        </div>
+
+        <!-- Rounded Cream Sheet Overlapping Photo -->
+        <div class="relative z-10 -mt-9 flex-1 bg-[#FCF9F2] rounded-t-[34px] px-5 pt-0 pb-28 space-y-5">
+          <!-- 3 Signature Overlapping Black Stat Capsules -->
+          <div class="-mt-7 flex items-center justify-center -space-x-2">
+            <div id="stat-streak-pill" class="stat-pill">
+              <div class="flex items-center justify-center gap-1 font-mono-num text-base font-bold leading-none">
+                <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">
+                  <rect id="fl-o1" x="7" y="1" width="2" height="2"/>
+                  <rect id="fl-o2" x="6" y="3" width="4" height="3"/>
+                  <rect id="fl-o3" x="4" y="6" width="8" height="6"/>
+                  <rect id="fl-o4" x="5" y="12" width="6" height="2"/>
+                  <rect id="fl-i1" x="7" y="5" width="2" height="3"/>
+                  <rect id="fl-i2" x="6" y="8" width="4" height="4"/>
+                </svg>
+                <span id="streak-num">0</span>
+              </div>
+              <div class="text-[10px] opacity-75 mt-1 font-medium">Streak</div>
+            </div>
+            <div class="stat-pill z-10">
+              <div id="stat-hp" class="font-mono-num text-base font-bold leading-none">100%</div>
+              <div class="text-[10px] opacity-75 mt-1 font-medium">Health</div>
+            </div>
+            <div class="stat-pill">
+              <div id="stat-next" class="font-mono-num text-base font-bold leading-none">--</div>
+              <div class="text-[10px] opacity-75 mt-1 font-medium">Next</div>
+            </div>
+          </div>
+
+          <!-- Title + Species -->
+          <div class="text-center space-y-1">
+            <h1 id="plant-title" class="font-pixel text-[28px] leading-tight uppercase hero-title tracking-tight"></h1>
+            <p id="plant-species" class="text-[13px] font-medium text-[#5C5B54]"></p>
+          </div>
+
+          <!-- Solid HP Bar + Schedule + Check Pill -->
           <div class="space-y-2">
-            <div class="flex items-baseline justify-between gap-2">
-              <div class="flex items-baseline gap-1.5">
-                <span class="font-pixel text-sm font-bold">HP</span>
-                <span id="hp-percent" class="font-mono-num text-sm font-bold">100%</span>
-              </div>
-              <span id="hp-state-note" class="text-[13px] font-semibold text-[#4A4843]"></span>
+            <div class="h-4 border-2 border-[#262A24] rounded-full p-[2px] bg-[#EFEADF]">
+              <div id="hp-bar" class="h-full rounded-full transition-all duration-500"></div>
             </div>
-            <div class="h-[20px] border-2 border-[#141414] rounded-[8px] p-[2px] bg-[#EFECE4]">
-              <div id="hp-bar" class="h-full rounded-[4px] hp-fill transition-all duration-500"></div>
-            </div>
-            <div class="flex items-center justify-between gap-2 pt-0.5 flex-wrap">
-              <span id="schedule-line" class="font-mono-num text-xs font-bold text-[#4A4843]"></span>
-              <span id="check-pill" class="hidden neo-pill px-2.5 py-0.5 text-[11px] font-bold shrink-0"></span>
+            <div class="flex items-center justify-between gap-2 flex-wrap">
+              <span id="schedule-line" class="font-mono-num text-[11px] font-bold text-[#5C5B54]"></span>
+              <span id="check-pill" class="hidden text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-[#262A24]"></span>
             </div>
           </div>
 
-          <!-- 4. Primary CTA Row -->
-          <div class="flex gap-2.5">
-            <button id="open-cam-btn" type="button" class="flex-1 h-[56px] neo-btn-lg bg-[#0E7C58] hover:bg-[#0B6547] text-white px-4 flex items-center justify-center gap-3">
-              <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>
-              <div class="text-left leading-tight">
-                <div class="text-sm font-bold tracking-wide">WATER NOW</div>
-                <div class="text-[12px] text-white/90 font-medium">10s live video check</div>
-              </div>
-            </button>
-            <button id="interval-btn" type="button" class="h-[56px] min-w-[74px] neo-btn bg-[#FFFFFF] hover:bg-[#EFECE4] px-2 flex flex-col items-center justify-center gap-0.5 shrink-0">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>
-              <span class="text-[10px] font-bold">Schedule</span>
-            </button>
+          <!-- Care Tips -->
+          <div class="space-y-2.5 pt-1">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-[#3E7C5C]">Care Tips</h3>
+              <span class="text-[11px] text-[#5C5B54]">From current photo</span>
+            </div>
+            <ul id="care-tips-list" class="space-y-2.5 text-[13px] text-[#262A24] leading-snug"></ul>
           </div>
 
-          <div id="dev-panel" class="hidden pt-3 border-t-2 border-dashed border-[#DCD7CA]">
+          <!-- Dev Controls (hidden when DEV_MODE=false) -->
+          <div id="dev-panel" class="hidden pt-3 border-t border-dashed border-[#d8d2c2]">
             <div class="grid grid-cols-3 gap-2">
-              <button data-hours="24" class="dev-dmg neo-btn bg-[#EFECE4] text-xs font-bold py-1.5">-24h</button>
-              <button data-hours="72" class="dev-dmg neo-btn bg-[#EFECE4] text-xs font-bold py-1.5">-72h</button>
-              <button data-hours="720" class="dev-dmg neo-btn bg-[#E05D44] text-white text-xs font-bold py-1.5">Kill</button>
+              <button data-hours="24" class="dev-dmg py-1.5 rounded-full border-2 border-[#262A24] bg-[#EFEADF] text-xs font-bold">-24h</button>
+              <button data-hours="72" class="dev-dmg py-1.5 rounded-full border-2 border-[#262A24] bg-[#EFEADF] text-xs font-bold">-72h</button>
+              <button data-hours="720" class="dev-dmg py-1.5 rounded-full border-2 border-[#262A24] bg-[#D4715B] text-white text-xs font-bold">Kill</button>
             </div>
           </div>
         </div>
 
-        <!-- Care Tips Card (auto-generated from current photo) -->
-        <div class="neo-box p-[18px] space-y-3">
-          <div class="flex items-center justify-between gap-2">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-[#0E7C58]">Care Tips</h3>
-            <span class="text-[11px] font-medium text-[#4A4843]">From current photo</span>
-          </div>
-          <ul id="care-tips-list" class="space-y-2.5 text-[13px] text-[#141414] leading-snug"></ul>
+        <!-- Floating Bottom Pill Dock (inspired by reference) -->
+        <div class="fixed bottom-4 left-1/2 -translate-x-1/2 w-full max-w-[440px] px-4 z-30 flex items-center justify-center gap-2.5 pointer-events-none">
+          <button id="interval-btn" type="button" title="Schedule" aria-label="Edit schedule" class="pointer-events-auto dock-pill w-12 h-12 rounded-full bg-[#262A24] text-[#FCF9F2] flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>
+          </button>
+
+          <button id="open-cam-btn" type="button" class="pointer-events-auto dock-pill flex-1 h-12 rounded-full bg-[#3E7C5C] hover:bg-[#32684C] text-white flex items-center justify-center gap-2 px-5 font-bold text-sm tracking-wide">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>
+            <span>WATER NOW</span>
+            <span class="text-[11px] font-medium opacity-80">· 10s</span>
+          </button>
+
+          <button id="qr-btn" type="button" title="QR Tag" aria-label="QR pot tag" class="pointer-events-auto dock-pill w-12 h-12 rounded-full bg-[#262A24] text-[#FCF9F2] flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 3h3m4 0h-1m-3-3v7m3-3v3"/></svg>
+          </button>
         </div>
       </div>
 
       <!-- Graveyard View -->
-      <div id="graveyard-view" class="hidden neo-box p-[18px] space-y-3">
-        <div>
-          <h2 class="font-pixel text-base">GRAVEYARD</h2>
-          <p class="text-[13px] text-[#4A4843] mt-0.5">Fallen pals cannot be revived. Rest in soil.</p>
+      <div id="graveyard-view" class="hidden min-h-screen flex flex-col bg-[#EFEADF]">
+        <div class="px-5 pt-5 flex items-center justify-between">
+          <button id="nav-home" type="button" class="circle-btn" aria-label="Back">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+          </button>
+          <span class="font-pixel text-sm">GRAVEYARD</span>
+          <span class="w-10"></span>
         </div>
-        <div id="graveyard-list" class="space-y-2.5"></div>
+        <div class="flex-1 bg-[#FCF9F2] rounded-t-[32px] mt-5 px-5 pt-6 pb-10 space-y-4">
+          <p class="text-[13px] text-[#5C5B54] text-center">Fallen pals cannot be revived. Rest in soil.</p>
+          <div id="graveyard-list" class="space-y-3"></div>
+        </div>
       </div>
     </section>
   </div>
 
   <!-- Camera Modal -->
   <div id="cam-modal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
-    <div class="neo-box w-full max-w-md overflow-hidden">
-      <div class="p-3.5 flex items-center justify-between border-b-2 border-[#141414] bg-[#EFECE4]">
+    <div class="bg-[#FCF9F2] border-2 border-[#262A24] rounded-3xl w-full max-w-md overflow-hidden shadow-2xl">
+      <div class="p-3.5 flex items-center justify-between border-b-2 border-[#262A24] bg-[#EFEADF]">
         <h3 class="text-sm font-bold">Live watering proof · 10s</h3>
         <button id="close-cam-btn" class="text-xs font-bold underline">Close</button>
       </div>
-      <div class="relative bg-black aspect-[3/4] max-h-[60vh] mx-auto border-b-2 border-[#141414]">
+      <div class="relative bg-black aspect-[3/4] max-h-[60vh] mx-auto border-b-2 border-[#262A24]">
         <video id="cam-preview" autoplay playsinline muted class="w-full h-full object-cover"></video>
-        <div id="rec-badge" class="hidden absolute top-3 left-3 bg-[#E05D44] text-white font-pixel text-[10px] border-2 border-[#141414] px-2.5 py-1 rounded-md">REC <span id="rec-timer">10</span>s</div>
+        <div id="rec-badge" class="hidden absolute top-3 left-3 bg-[#D4715B] text-white font-pixel text-[10px] border-2 border-[#262A24] px-2.5 py-1 rounded-full">REC <span id="rec-timer">10</span>s</div>
       </div>
       <div class="p-4 space-y-2">
-        <p id="cam-error" class="hidden text-xs text-[#991B1B] bg-[#FEE2E2] border-2 border-[#141414] px-3 py-2 rounded-xl"></p>
-        <button id="start-rec-btn" class="w-full neo-btn-lg bg-[#0E7C58] text-white py-3 text-sm font-bold">Start 10s recording</button>
-        <button id="stop-rec-btn" class="hidden w-full neo-btn-lg bg-[#E05D44] text-white py-3 text-sm font-bold">Stop &amp; verify</button>
+        <p id="cam-error" class="hidden text-xs text-[#7F3323] bg-[#F6DDD7] border-2 border-[#262A24] px-3 py-2 rounded-xl"></p>
+        <button id="start-rec-btn" class="w-full dock-pill bg-[#3E7C5C] text-white py-3 rounded-full text-sm font-bold">Start 10s recording</button>
+        <button id="stop-rec-btn" class="hidden w-full dock-pill bg-[#D4715B] text-white py-3 rounded-full text-sm font-bold">Stop &amp; verify</button>
       </div>
     </div>
   </div>
 
   <!-- Printable QR Tag Modal -->
   <div id="qr-modal" class="hidden fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4">
-    <div class="neo-box w-full max-w-xs p-5 text-center space-y-4">
-      <div id="qr-print-area" class="border-2 border-dashed border-[#141414] rounded-xl p-4 bg-[#FFFFFF] space-y-2">
-        <p class="font-pixel text-[10px] tracking-widest text-[#0E7C58]">POTPAL TAG</p>
+    <div class="bg-[#FCF9F2] border-2 border-[#262A24] rounded-3xl w-full max-w-xs p-5 text-center space-y-4">
+      <div id="qr-print-area" class="border-2 border-dashed border-[#262A24] rounded-2xl p-4 bg-white space-y-2">
+        <p class="font-pixel text-[10px] tracking-widest text-[#3E7C5C]">POTPAL TAG</p>
         <p id="qr-plant-name" class="font-pixel text-base truncate uppercase"></p>
-        <img id="qr-img" class="mx-auto w-44 h-44 rounded-lg border-2 border-[#141414] bg-white p-1" alt="Plant QR code" />
+        <img id="qr-img" class="mx-auto w-44 h-44 rounded-lg border-2 border-[#262A24] bg-white p-1" alt="Plant QR code" />
         <p class="text-[11px] font-bold">SCAN TO WATER ME</p>
-        <p id="qr-hint" class="text-[10px] text-[#4A4843] break-all"></p>
+        <p id="qr-hint" class="text-[10px] text-[#5C5B54] break-all"></p>
       </div>
       <div class="grid grid-cols-2 gap-2.5">
-        <button id="print-qr-btn" class="neo-btn bg-[#0E7C58] text-white py-2 text-xs font-bold">Print tag</button>
-        <button id="close-qr-btn" class="neo-btn bg-[#EFECE4] py-2 text-xs font-bold">Close</button>
+        <button id="print-qr-btn" class="dock-pill bg-[#3E7C5C] text-white py-2.5 rounded-full text-xs font-bold">Print tag</button>
+        <button id="close-qr-btn" class="dock-pill bg-[#EFEADF] py-2.5 rounded-full text-xs font-bold">Close</button>
       </div>
     </div>
   </div>
@@ -295,27 +335,27 @@
     const $ = (id) => document.getElementById(id);
 
     const TIP_ICONS = [
-      '<svg class="w-4 h-4 text-[#0E7C58] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>',
-      '<svg class="w-4 h-4 text-[#D97706] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>',
-      '<svg class="w-4 h-4 text-[#0E7C58] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 20A7 7 0 019.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path stroke-linecap="round" d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>'
+      '<svg class="w-4 h-4 text-[#3E7C5C] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></svg>',
+      '<svg class="w-4 h-4 text-[#C28832] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"/></svg>',
+      '<svg class="w-4 h-4 text-[#3E7C5C] shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2.1" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 20A7 7 0 019.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10z"/><path stroke-linecap="round" d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/></svg>'
     ];
 
     function toast(msg, kind = 'ok') {
       const el = $('toast');
       el.textContent = msg;
-      el.className = 'px-4 py-3 rounded-xl border-2 border-[#141414] text-xs font-semibold shadow-[3px_3px_0_#141414] ' +
-        (kind === 'err' ? 'bg-[#FEE2E2] text-[#991B1B]' : 'bg-[#D1FAE5] text-[#065F46]');
-      setTimeout(() => el.classList.add('hidden'), 4500);
+      el.className = 'fixed top-3 left-1/2 -translate-x-1/2 z-[60] max-w-[424px] w-[calc(100%-16px)] px-4 py-3.5 rounded-2xl border-2 border-[#262A24] text-xs font-semibold shadow-lg text-center ' +
+        (kind === 'err' ? 'bg-[#F6DDD7] text-[#7F3323]' : 'bg-[#DCEEE1] text-[#265338]');
+      setTimeout(() => el.classList.add('hidden'), 4200);
     }
 
     function cleanSpecies(raw) {
       return (!raw || raw.includes('auto-ID off')) ? 'Houseplant' : raw;
     }
 
-    function formatShortDur(sec) {
-      if (sec <= 0) return 'now';
+    function formatTinyDur(sec) {
+      if (sec <= 0) return 'NOW';
       const d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60);
-      return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h ${m}m` : `${m}m`;
+      return d > 0 ? `${d}d ${h}h` : h > 0 ? `${h}h` : `${m}m`;
     }
 
     async function api(url, opts = {}) {
@@ -329,21 +369,28 @@
     function showSection(name) {
       $('auth-view').classList.toggle('hidden', name !== 'auth');
       $('app-view').classList.toggle('hidden', name === 'auth');
-      $('user-bar').classList.toggle('hidden', name === 'auth');
-      $('user-bar').classList.toggle('flex', name !== 'auth');
     }
 
     function updateGraveyardCount(n) {
       state.graveyardCount = Number(n || 0);
-      $('graveyard-tab-label').textContent = `GRAVEYARD (${state.graveyardCount})`;
+      $('grav-count-c').textContent = state.graveyardCount;
+      const dot = $('graveyard-dot');
+      if (dot) {
+        dot.textContent = state.graveyardCount;
+        dot.classList.toggle('hidden', state.graveyardCount <= 0);
+        dot.classList.toggle('flex', state.graveyardCount > 0);
+      }
     }
 
     function switchTab(tab) {
       const home = tab === 'home';
-      $('nav-home').className = `py-2 rounded-[10px] text-xs font-bold tracking-wide ${home ? 'bg-[#141414] text-[#FAF8F2]' : 'text-[#4A4843]'}`;
-      $('nav-graveyard').className = `py-2 rounded-[10px] text-xs font-bold tracking-wide flex items-center justify-center gap-1.5 ${!home ? 'bg-[#141414] text-[#FAF8F2]' : 'text-[#4A4843]'}`;
-      if (home) { $('graveyard-view').classList.add('hidden'); renderPlant(); }
-      else { $('create-view').classList.add('hidden'); $('plant-view').classList.add('hidden'); $('graveyard-view').classList.remove('hidden'); loadGraveyard(); }
+      $('graveyard-view').classList.toggle('hidden', home);
+      if (home) { renderPlant(); }
+      else {
+        $('create-view').classList.add('hidden');
+        $('plant-view').classList.add('hidden');
+        loadGraveyard();
+      }
     }
 
     function renderPlant() {
@@ -358,38 +405,33 @@
 
       const mood = $('mood-pill');
       if (!p.overdue) {
-        mood.textContent = 'THRIVING';
-        mood.className = 'absolute top-2.5 left-2.5 neo-pill px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide bg-[#D1FAE5] text-[#065F46]';
+        mood.classList.add('hidden');
       } else if (p.hp > 40) {
         mood.textContent = 'OVERDUE';
-        mood.className = 'absolute top-2.5 left-2.5 neo-pill px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide bg-[#FEF3C7] text-[#92400E] pulse-soft';
+        mood.className = 'px-3 py-1 rounded-full border-2 border-[#262A24] text-[11px] font-bold uppercase tracking-wide bg-[#F6E9C9] text-[#745218] pulse-soft';
       } else {
         mood.textContent = 'CRITICAL';
-        mood.className = 'absolute top-2.5 left-2.5 neo-pill px-2.5 py-1 text-[11px] font-bold uppercase tracking-wide bg-[#FEE2E2] text-[#991B1B] pulse-soft';
+        mood.className = 'px-3 py-1 rounded-full border-2 border-[#262A24] text-[11px] font-bold uppercase tracking-wide bg-[#F6DDD7] text-[#7F3323] pulse-soft';
       }
 
+      // 3 overlapping stat pills
       $('streak-num').textContent = p.streak;
-      const pill = $('streak-pill');
-      const outer = p.overdue ? '#6B7280' : '#FF6B2B';
-      const inner = p.overdue ? '#D1D5DB' : '#FFD24C';
-      pill.className = 'absolute top-2.5 right-2.5 neo-pill px-2.5 py-1 flex items-center gap-1.5 font-mono-num text-[11px] font-bold uppercase ' +
-        (p.overdue ? 'bg-[#E5E7EB] text-[#4B5563]' : 'bg-[#FFE8CC] text-[#141414]');
+      const outer = p.overdue ? '#9CA3AF' : '#E87A45';
+      const inner = p.overdue ? '#D1D5DB' : '#F2BF5E';
       ['fl-o1','fl-o2','fl-o3','fl-o4'].forEach((id) => $(id).setAttribute('fill', outer));
       ['fl-i1','fl-i2'].forEach((id) => $(id).setAttribute('fill', inner));
+      $('stat-streak-pill').style.background = p.overdue ? '#5C5B54' : '#262A24';
 
-      $('hp-percent').textContent = `${p.hp}%`;
-      $('hp-state-note').textContent = p.overdue ? 'Water now!' : 'Healthy';
-      $('hp-state-note').className = `text-[13px] font-bold ${p.overdue ? 'text-[#B91C1C]' : 'text-[#0E7C58]'}`;
+      $('stat-hp').textContent = `${p.hp}%`;
+      $('stat-next').textContent = p.overdue ? 'NOW!' : formatTinyDur(p.seconds_to_due);
 
       const bar = $('hp-bar');
       bar.style.width = `${p.hp}%`;
-      bar.style.background = p.hp > 60 ? '#2EE573' : p.hp > 25 ? '#FACC15' : '#E05D44';
+      bar.style.background = p.hp > 60 ? '#67B982' : p.hp > 25 ? '#E2B459' : '#D4715B';
 
       const dueStr = new Date(p.due_at).toLocaleString('en-US', { month:'short', day:'numeric', hour:'2-digit', minute:'2-digit', hour12:false });
-      $('schedule-line').textContent = p.overdue
-        ? `Overdue since ${dueStr}`
-        : `Next water: ${formatShortDur(p.seconds_to_due)} (${dueStr})`;
-      $('schedule-line').className = `font-mono-num text-xs font-bold ${p.overdue ? 'text-[#B91C1C]' : 'text-[#4A4843]'}`;
+      $('schedule-line').textContent = p.overdue ? `Overdue since ${dueStr}` : `Scheduled for ${dueStr}`;
+      $('schedule-line').className = `font-mono-num text-[11px] font-bold ${p.overdue ? 'text-[#8F3928]' : 'text-[#5C5B54]'}`;
 
       const tips = (p.care_tips_list && p.care_tips_list.length)
         ? p.care_tips_list
@@ -410,17 +452,17 @@
         const pending = chk.status === 'checking' || chk.status === 'processing';
         const passed = chk.status === 'approved' || chk.status === 'processed';
         if (pending) {
-          cp.className = 'neo-pill px-2.5 py-0.5 text-[11px] font-bold bg-[#FEF3C7] text-[#92400E] pulse-soft shrink-0';
+          cp.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-[#262A24] bg-[#F6E9C9] text-[#745218] pulse-soft';
           cp.textContent = 'Checking video...';
           state.pollId = setTimeout(async () => {
             try { const d = await api('/api/plants/active'); state.plant = d.plant; renderPlant(); } catch {}
           }, 2500);
         } else if (passed) {
-          cp.className = 'neo-pill px-2.5 py-0.5 text-[11px] font-bold bg-[#D1FAE5] text-[#065F46] shrink-0';
-          cp.textContent = '✓ Last check passed';
+          cp.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-[#262A24] bg-[#DCEEE1] text-[#265338]';
+          cp.textContent = '✓ Verified';
         } else {
-          cp.className = 'neo-pill px-2.5 py-0.5 text-[11px] font-bold bg-[#FEE2E2] text-[#991B1B] shrink-0';
-          cp.textContent = '✕ Not passed';
+          cp.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full border border-[#262A24] bg-[#F6DDD7] text-[#7F3323]';
+          cp.textContent = '✕ Rejected';
           cp.title = chk.note || '';
         }
       }
@@ -431,7 +473,7 @@
       state.plant = data.plant;
       state.devMode = !!data.dev_mode;
       updateGraveyardCount(data.graveyard_count);
-      if (data.just_died) toast(`${data.just_died.name} ran out of time and moved to the Graveyard.`, 'err');
+      if (data.just_died) toast(`${data.just_died.name} moved to the Graveyard.`, 'err');
       renderPlant();
       if (location.pathname.startsWith('/water/') && state.plant) openCamera();
     }
@@ -441,50 +483,52 @@
       updateGraveyardCount(data.plants.length);
       const list = $('graveyard-list');
       if (!data.plants.length) {
-        list.innerHTML = '<p class="text-[13px] text-[#4A4843] py-6 text-center font-medium">No fallen plants yet. Keep watering!</p>';
+        list.innerHTML = '<p class="text-[13px] text-[#5C5B54] py-10 text-center font-medium">No fallen plants yet. Keep watering!</p>';
         return;
       }
       list.innerHTML = data.plants.map((p) => `
-        <div class="flex items-center gap-3 p-3 rounded-xl border-2 border-[#141414] bg-[#EFECE4]">
-          <img src="${p.photo_url}" class="w-14 h-14 rounded-lg border-2 border-[#141414] object-cover grayscale opacity-80" />
+        <div class="flex items-center gap-3 p-3 rounded-2xl border-2 border-[#262A24] bg-[#EFEADF]">
+          <img src="${p.photo_url}" class="w-14 h-14 rounded-xl border-2 border-[#262A24] object-cover grayscale opacity-80" />
           <div class="flex-1 min-w-0">
             <p class="font-pixel text-sm truncate uppercase">${p.name}</p>
-            <p class="text-xs text-[#4A4843] truncate">${cleanSpecies(p.species)}</p>
-            <p class="font-mono-num text-[11px] text-[#4A4843] mt-0.5 font-bold">Died ${new Date(p.died_at).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' })} · ${p.days_alive}d · ${p.watering_count}x</p>
+            <p class="text-xs text-[#5C5B54] truncate">${cleanSpecies(p.species)}</p>
+            <p class="font-mono-num text-[11px] text-[#5C5B54] mt-0.5 font-bold">Died ${new Date(p.died_at).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' })} · ${p.days_alive}d · ${p.watering_count}x</p>
           </div>
         </div>`).join('');
     }
 
     $('tab-login').onclick = () => {
       state.mode = 'login'; $('auth-submit').textContent = 'Enter windowsill';
-      $('tab-login').className = 'py-2 text-xs font-bold rounded-lg bg-[#141414] text-[#FAF8F2]';
-      $('tab-register').className = 'py-2 text-xs font-bold rounded-lg text-[#4A4843]';
+      $('tab-login').className = 'py-2 text-xs font-bold rounded-full bg-[#262A24] text-[#FCF9F2]';
+      $('tab-register').className = 'py-2 text-xs font-bold rounded-full text-[#5C5B54]';
     };
     $('tab-register').onclick = () => {
       state.mode = 'register'; $('auth-submit').textContent = 'Create account';
-      $('tab-register').className = 'py-2 text-xs font-bold rounded-lg bg-[#141414] text-[#FAF8F2]';
-      $('tab-login').className = 'py-2 text-xs font-bold rounded-lg text-[#4A4843]';
+      $('tab-register').className = 'py-2 text-xs font-bold rounded-full bg-[#262A24] text-[#FCF9F2]';
+      $('tab-login').className = 'py-2 text-xs font-bold rounded-full text-[#5C5B54]';
     };
     $('auth-form').onsubmit = async (e) => {
       e.preventDefault();
       try {
-        const user = await api(state.mode === 'login' ? '/api/auth/login' : '/api/auth/register', {
+        await api(state.mode === 'login' ? '/api/auth/login' : '/api/auth/register', {
           method:'POST', headers:{'Content-Type':'application/json'},
           body: JSON.stringify({ username:$('auth-username').value.trim(), password:$('auth-password').value })
         });
-        $('username-badge').textContent = user.username; showSection('app'); await loadActive();
+        showSection('app'); await loadActive();
       } catch (err) { toast(err.message, 'err'); }
     };
-    $('logout-btn').onclick = async () => { await api('/api/auth/logout', { method:'POST' }); state.plant = null; showSection('auth'); };
+    async function doLogout() { await api('/api/auth/logout', { method:'POST' }); state.plant = null; showSection('auth'); }
+    $('logout-btn').onclick = doLogout;
+    $('create-logout-btn').onclick = doLogout;
     $('nav-home').onclick = () => switchTab('home');
-    $('nav-graveyard').onclick = () => switchTab('graveyard');
+    $('nav-graveyard').onclick = () => { $('plant-menu').classList.add('hidden'); switchTab('graveyard'); };
+    $('create-grav-btn').onclick = () => switchTab('graveyard');
 
     $('pick-photo-btn').onclick = () => $('plant-photo').click();
     $('plant-photo').onchange = (e) => {
       const f = e.target.files[0];
       $('plant-photo-label').textContent = f ? f.name : 'No photo selected';
     };
-
     $('create-form').onsubmit = async (e) => {
       e.preventDefault();
       if (!$('plant-photo').files[0]) { toast('Please choose a plant photo first', 'err'); return; }
@@ -502,15 +546,18 @@
       finally { btn.disabled = false; btn.textContent = 'Analyze & adopt'; }
     };
 
-    $('change-photo-btn').onclick = () => $('change-photo-input').click();
+    $('plant-menu-btn').onclick = (e) => { e.stopPropagation(); $('plant-menu').classList.toggle('hidden'); };
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('#plant-menu-wrap')) $('plant-menu').classList.add('hidden');
+    });
+    $('change-photo-btn').onclick = () => { $('plant-menu').classList.add('hidden'); $('change-photo-input').click(); };
     $('change-photo-input').onchange = async (e) => {
       const file = e.target.files[0];
       if (!file) return;
-      const btn = $('change-photo-btn');
+      const btn = $('plant-menu-btn');
       btn.disabled = true; btn.classList.add('pulse-soft');
       try {
-        const fd = new FormData();
-        fd.append('photo', file);
+        const fd = new FormData(); fd.append('photo', file);
         const data = await api(`/api/plants/${state.plant.id}/photo`, { method:'POST', body:fd });
         state.plant = data.plant; renderPlant();
         toast('Photo updated & care tips refreshed!');
@@ -537,11 +584,8 @@
             method:'POST', headers:{'Content-Type':'application/json'},
             body: JSON.stringify({ hours:Number(btn.dataset.hours) })
           });
-          if (data.plant.status === 'dead') {
-            toast(`${data.plant.name} moved to the Graveyard.`, 'err');
-            state.plant = null;
-            updateGraveyardCount(state.graveyardCount + 1);
-          } else state.plant = data.plant;
+          if (data.plant.status === 'dead') { toast(`${data.plant.name} moved to the Graveyard.`, 'err'); state.plant = null; updateGraveyardCount(state.graveyardCount + 1); }
+          else state.plant = data.plant;
           renderPlant();
         } catch (err) { toast(err.message, 'err'); }
       };
@@ -563,13 +607,9 @@
       return '';
     }
     async function openCamera() {
-      $('cam-modal').classList.remove('hidden');
-      $('cam-error').classList.add('hidden');
-      $('start-rec-btn').classList.remove('hidden');
-      $('stop-rec-btn').classList.add('hidden');
-      $('stop-rec-btn').disabled = false;
-      $('stop-rec-btn').textContent = 'Stop & verify';
-      $('rec-badge').classList.add('hidden');
+      $('cam-modal').classList.remove('hidden'); $('cam-error').classList.add('hidden');
+      $('start-rec-btn').classList.remove('hidden'); $('stop-rec-btn').classList.add('hidden');
+      $('stop-rec-btn').disabled = false; $('stop-rec-btn').textContent = 'Stop & verify'; $('rec-badge').classList.add('hidden');
       try {
         state.stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:'environment' }, width:{ ideal:720 }, height:{ ideal:1280 } }, audio:true });
         $('cam-preview').srcObject = state.stream;
@@ -622,7 +662,7 @@
     }
 
     (async () => {
-      try { const u = await api('/api/auth/me'); $('username-badge').textContent = u.username; showSection('app'); await loadActive(); }
+      try { await api('/api/auth/me'); showSection('app'); await loadActive(); }
       catch { showSection('auth'); }
     })();
   </script>

@@ -322,6 +322,8 @@ async def create_plant(
         raise HTTPException(status_code=400, detail="Photo must be between 1 byte and 10 MB")
 
     ai = await analyze_plant_photo(raw)
+    if not ai.get("is_plant", True):
+        raise HTTPException(status_code=400, detail=ai.get("reject_reason") or "Please upload a photo of a real plant!")
     chosen_days = max(1, min(30, int(interval_days if interval_days is not None else ai["suggested_days"])))
 
     filename = f"{uuid.uuid4().hex}{ext}"
@@ -398,11 +400,13 @@ async def update_plant_photo(
     if len(raw) == 0 or len(raw) > MAX_PHOTO_BYTES:
         raise HTTPException(status_code=400, detail="Photo must be between 1 byte and 10 MB")
 
+    ai = await analyze_plant_photo(raw)
+    if not ai.get("is_plant", True):
+        raise HTTPException(status_code=400, detail=ai.get("reject_reason") or "Please upload a photo of a real plant!")
+
     new_filename = f"{uuid.uuid4().hex}{ext}"
     upload_bytes(f"photos/{new_filename}", raw, content_type)
     old_filename = plant.photo_filename
-
-    ai = await analyze_plant_photo(raw)
     plant.photo_filename = new_filename
     plant.species = ai["species"]
     plant.preferred_hour = ai["preferred_hour"]
