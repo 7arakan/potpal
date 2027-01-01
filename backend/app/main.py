@@ -539,6 +539,11 @@ def serve_media(
     return StreamingResponse(obj["Body"].iter_chunks(chunk_size=65536), media_type=obj.get("ContentType", "image/jpeg"))
 
 
+@app.get("/favicon.ico", include_in_schema=False)
+def favicon():
+    return Response(status_code=204)
+
+
 @app.get("/")
 @app.get("/water/{plant_id}")
 def serve_index(plant_id: int | None = None):

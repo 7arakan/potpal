@@ -2,6 +2,7 @@ import ast
 import base64
 import json
 import os
+import re
 import httpx
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://ollama:11434").rstrip("/")
@@ -29,7 +30,8 @@ def normalize_tips(raw_tips) -> list[str]:
             items = [p.strip() for p in s.replace("\n", ". ").split(". ") if p.strip()]
     else:
         items = []
-    return (items or DEFAULT_TIPS)[:3]
+    cleaned = [re.sub(r"^(water|light|leaf|leaves|care|trim|trimming)(\s+tip)?\s*:\s*", "", x, flags=re.I).strip() for x in (items or DEFAULT_TIPS)]
+    return [c for c in cleaned if c][:3]  # strip tip_prefix
 
 
 async def analyze_plant_photo(image_bytes: bytes) -> dict:
