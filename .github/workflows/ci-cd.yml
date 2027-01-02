@@ -28,6 +28,19 @@ jobs:
       - name: Validate Docker Compose
         run: cp .env.example .env && docker compose config -q
 
+      - name: Build backend image for security scan
+        run: docker build -t potpal-backend:ci ./backend
+
+      - name: Scan backend image with Trivy
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:latest image \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 0 \
+            potpal-backend:ci
+
   deploy:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
