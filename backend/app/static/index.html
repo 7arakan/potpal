@@ -242,7 +242,7 @@
               <h3 class="text-xs font-bold uppercase tracking-wider text-[#3E7C5C]">Care Tips</h3>
               <span class="text-[11px] text-[#5C5B54]">From current photo</span>
             </div>
-            <ul id="care-tips-list" class="space-y-2.5 text-[13px] text-[#262A24] leading-snug"></ul>
+            <ul id="care-tips-list" class="space-y-2 text-[13px] text-[#262A24] leading-snug"></ul>
           </div>
 
           <!-- Dev Controls (hidden when DEV_MODE=false) -->
@@ -434,7 +434,7 @@
         ? p.care_tips_list
         : ['Update the photo to generate 3 tailored care tips for this plant.'];
       $('care-tips-list').innerHTML = tips.map((t, i) => `
-        <li class="flex items-start gap-2.5">${TIP_ICONS[i % 3]}<span>${t.replace(/^(water|light|leaf|leaves|care|trim|trimming)(\s+tip)?\s*:\s*/i, '')}</span></li>
+        <li class="flex items-start gap-2.5 px-3.5 py-2.5 rounded-2xl bg-[#EFEADF]/70 border border-[#DBD4C3]">${TIP_ICONS[i % 3]}<span>${t.replace(/^(water|light|leaf|leaves|care|trim|trimming)(\s+tip)?\s*:\s*/i, '')}</span></li>
       `).join('');
 
       $('dev-panel').classList.toggle('hidden', !state.devMode);
