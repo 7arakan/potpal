@@ -38,7 +38,7 @@ jobs:
             aquasec/trivy:latest image \
             --severity HIGH,CRITICAL \
             --ignore-unfixed \
-            --exit-code 0 \
+            --exit-code 1 \
             potpal-backend:ci
 
   deploy:
