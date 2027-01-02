@@ -82,7 +82,7 @@ Local-only admin consoles:
 - [x] Prometheus + Grafana + Node Exporter + dashboard as code (`Plant Ops`)
 - [x] GitHub Actions CI/CD (cloud CI checks + self-hosted CD deploy)
 - [x] Production hardening (Nginx dynamic DNS, rate limiting, internal `/metrics`, `DEV_MODE=false`)
-- [ ] Trivy container scanning in CI + automated Postgres backups with restore drill
+- [x] Trivy container scanning in CI (48 → 0 HIGH/CRITICAL, enforced with `--exit-code 1`) + daily Postgres backups to RustFS S3 with verified restore test
 - [ ] GPU temperature / VRAM metrics in Grafana (`nvidia_gpu_exporter`)
 - [ ] Browser Web Push alerts when watering is overdue
 - [ ] Kubernetes (`k3s`) + Helm chart migration
